@@ -11,6 +11,7 @@ sites need a logged-in human click anyway).
 title: "ISDM: the download manager I always wanted — segmented, resumable, gold"
 published: false
 tags: showdev, opensource, productivity, java
+cover_image: https://raw.githubusercontent.com/yourbossdonpely/isdm/main/branding/isdm-gold-icon.jpg
 ---
 
 Browsers treat downloads as an afterthought: one slow connection, no
