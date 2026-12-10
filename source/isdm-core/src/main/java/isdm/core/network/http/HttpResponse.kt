@@ -24,6 +24,12 @@ interface HttpResponse : AutoCloseable {
      * at all, so this is how the size of a file is learned from a server that does not send one.
      */
     val contentRangeTotal: Long? get() = null
+
+    /** First byte offset of a 206 part (`Content-Range: bytes <from>-…`), or null when unstated. */
+    val contentRangeStart: Long? get() = null
+
+    /** Last byte offset (inclusive) of a 206 part, or null when unstated. */
+    val contentRangeEnd: Long? get() = null
     val contentDisposition: String?
     val contentType: String?
     /** The Last-Modified header as epoch milliseconds, or null if absent or unparseable. */
@@ -48,6 +54,8 @@ class HttpResponseImpl(
     private val closeCallback: () -> Unit,
     private val headerCallback: (String) -> String?,
     private val cancelCallback: (() -> Unit)? = null,
+    override val contentRangeStart: Long? = null,
+    override val contentRangeEnd: Long? = null,
 ) : HttpResponse {
     override fun close() {
         closeCallback()

@@ -14,10 +14,7 @@ object CoreUtils {
         }
     }
 
-//    fun deriveFileName(url: String, contentType: String?, contentDisposition: String?): String {
-//        //TODO: use proper file name from attachment if available
-//        return getFileName(url)
-//    }
+// Attachment filenames are handled by HeaderUtils.getFileName(url, contentDisposition, contentType).
 
 //    fun getFileName(uri: String): String {
 //        try {

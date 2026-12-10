@@ -177,6 +177,32 @@ class TestHttpSegmentedDownload : HttpDownloadTestBase() {
         assertEquals(DownloadError.InvalidResponse, host.failure)
     }
 
+    /**
+     * A 206 whose Content-Range claims a different start than requested lies about where
+     * its bytes belong; trusting it writes the wrong bytes at the chunk's offset. Refuse.
+     */
+    @Test
+    fun wrongContentRangeStart_isRefused() {
+        val bytes = randomData(400 * 1024, seed = 13)
+        server.register("/wrong-range", Endpoint(bytes, plan = { ConnPlan(rangeStartDelta = 1000) }))
+        val host = download(id = 13, path = "/wrong-range", maxSegments = 1)
+
+        awaitDone(host, 10)
+        assertNull(host.success)
+        assertEquals(DownloadError.InvalidResponse, host.failure)
+    }
+
+    /** A gzip-encoded whole-file answer (no ranges) arrives decompressed, byte for byte. */
+    @Test
+    fun gzippedAnswer_downloadsDecompressed() {
+        val bytes = randomData(300 * 1024, seed = 14)
+        server.register("/gz", Endpoint(bytes, plan = { ConnPlan(ignoreRange = true, gzip = true) }))
+        val host = download(id = 14, path = "/gz", maxSegments = 1)
+
+        awaitSuccess(host)
+        assertDownloaded(host, bytes)
+    }
+
     @Test
     fun transientServerError_retriesAndCompletes() {
         val bytes = randomData(512 * 1024, seed = 8)

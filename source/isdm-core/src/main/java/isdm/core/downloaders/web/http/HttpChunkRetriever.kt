@@ -256,6 +256,28 @@ class HttpChunkRetriever(
                         }
                     }
                 }
+                // A 206 must be the part that was asked for: its Content-Range start has to
+                // match the requested offset, and its end may not run past the requested
+                // range or past the stated total. Trusting a lying start writes the wrong
+                // bytes at this chunk's offset. (A shorter end is a partial answer; the
+                // copy loops already retry the rest by range.)
+                if (r.statusCode == 206) {
+                    val rangeStart = r.contentRangeStart
+                    val rangeEnd = r.contentRangeEnd
+                    val rangeTotal = r.contentRangeTotal
+                    val lying = (rangeStart != null && rangeStart != startRange) ||
+                        (rangeEnd != null && rangeStart != null && rangeEnd < rangeStart) ||
+                        (rangeEnd != null && endRange != null && rangeEnd >= endRange) ||
+                        (rangeEnd != null && rangeTotal != null && rangeEnd >= rangeTotal)
+                    if (lying) {
+                        Logger.info(
+                            "ISDM",
+                            "Chunk: $id, Content-Range $rangeStart-$rangeEnd/$rangeTotal does not match the requested $startRange-${endRange?.minus(1)}"
+                        )
+                        r.close()
+                        return ConnectResult.InvalidResponse
+                    }
+                }
                 return ConnectResult.Connected(r)
             } else {
                 r.close()

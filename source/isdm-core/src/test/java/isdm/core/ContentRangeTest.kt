@@ -30,6 +30,22 @@ class ContentRangeTest {
     }
 
     @Test
+    fun partOfAFile_givesItsStartAndEnd() {
+        assertEquals(498794496L, ContentRange.start("bytes 498794496-599306002/599306003"), "part start")
+        assertEquals(599306002L, ContentRange.end("bytes 498794496-599306002/599306003"), "part end")
+        assertEquals(0L, ContentRange.start("bytes 0-0/1234"), "probe start")
+        assertEquals(0L, ContentRange.end("bytes 0-0/1234"), "probe end")
+    }
+
+    @Test
+    fun unsatisfiedRange_hasNoStartOrEnd() {
+        assertNull(ContentRange.start("bytes */1234"), "416 start")
+        assertNull(ContentRange.end("bytes */1234"), "416 end")
+        assertNull(ContentRange.start("garbage"), "malformed start")
+        assertNull(ContentRange.end(null), "no header")
+    }
+
+    @Test
     fun unknownOrMalformed_isNull() {
         assertNull(ContentRange.total("bytes 0-99/*"), "total given as *")
         assertNull(ContentRange.total("bytes 0-99"), "no total")

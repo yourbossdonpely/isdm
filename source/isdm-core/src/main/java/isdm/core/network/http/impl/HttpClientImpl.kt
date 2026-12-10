@@ -265,7 +265,13 @@ class HttpClientImpl @JvmOverloads constructor(
                 throw e
             }
             val body = response.body
-            val inputStreamBody = body.byteStream()
+            // OkHttp only transparently decompresses gzip when the request carried no Range
+            // header — ours always does — so a whole-file 200 answer still arrives encoded.
+            // Decompress those here (a 206's ranges address the encoded bytes and stay raw);
+            // the decompressed length is unknown, hence the null contentLength below.
+            val gzipped = response.code == 200 &&
+                response.headers.get("Content-Encoding")?.contains("gzip", ignoreCase = true) == true
+            val inputStreamBody = if (gzipped) java.util.zip.GZIPInputStream(body.byteStream()) else body.byteStream()
 
             val finalUrl = response.request.url.toUri().toASCIIString()
             val redirected = response.priorResponse?.isRedirect ?: false
@@ -282,7 +288,7 @@ class HttpClientImpl @JvmOverloads constructor(
                 contentDisposition = response.headers.get("Content-Disposition"),
                 statusCode = response.code,
                 statusMessage = response.message,
-                contentLength = if (body.contentLength() > 0) body.contentLength() else null,
+                contentLength = if (gzipped) null else if (body.contentLength() > 0) body.contentLength() else null,
                 contentRangeTotal = ContentRange.total(response.headers.get("Content-Range")),
                 contentType = body.contentType()?.let { "${it.type}/${it.subtype}" }
                     ?: response.header("Content-Type"),
@@ -305,6 +311,8 @@ class HttpClientImpl @JvmOverloads constructor(
                     }
                     openCalls.remove(call)
                 },
+                contentRangeStart = ContentRange.start(response.headers.get("Content-Range")),
+                contentRangeEnd = ContentRange.end(response.headers.get("Content-Range")),
                 headerCallback = {
                     response.header(
                         it

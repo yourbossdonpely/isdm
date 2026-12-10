@@ -12,6 +12,19 @@ package isdm.core.network.http
  * range. A 206's own `Content-Length` is just the part's length, so the total has to be read from here.
  */
 object ContentRange {
+    /** The first byte offset of the part in [header] (`bytes <from>-<to>/<total>`), or null. */
+    fun start(header: String?): Long? = rangePart(header, 0)
+
+    /** The last byte offset of the part in [header], inclusive, or null. */
+    fun end(header: String?): Long? = rangePart(header, 1)
+
+    private fun rangePart(header: String?, index: Int): Long? {
+        if (header == null) return null
+        val spec = header.substringAfter("bytes", missingDelimiterValue = "")
+            .trim().substringBefore(',').substringBefore('/').trim()
+        return spec.split('-').getOrNull(index)?.trim()?.toLongOrNull()
+    }
+
     /** The whole size in [header], or null when it is absent, `*`, zero or malformed. */
     fun total(header: String?): Long? {
         if (header == null) return null

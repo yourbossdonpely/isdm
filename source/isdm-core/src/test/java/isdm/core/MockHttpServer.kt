@@ -64,6 +64,10 @@ data class ConnPlan(
     val capResponseBytes: Long = -1,
     /** Append this many junk bytes after the body (only meaningful chunked/no-length). */
     val overshootBytes: Int = 0,
+    /** Lie in the Content-Range header: claim the part starts this far from the requested start. */
+    val rangeStartDelta: Long = 0,
+    /** Send the whole (non-ranged) body gzip-encoded with a Content-Encoding header. */
+    val gzip: Boolean = false,
 )
 
 /**
@@ -239,7 +243,8 @@ class MockHttpServer {
         val end = ctx.rangeEnd
         val hasRange = ctx.hasRange
         val plan = ep.plan(ctx)
-        val data = plan.version?.data ?: ep.data
+        val rawData = plan.version?.data ?: ep.data
+        val data = if (plan.gzip) gzipBytes(rawData) else rawData
         val etag = if (plan.version != null) plan.version.etag else ep.etag
         val lastModified = if (plan.version != null) plan.version.lastModified else ep.lastModified
 
@@ -259,7 +264,7 @@ class MockHttpServer {
             val current = ifRange == null || ifRange == etag || ifRange == lastModified
             val useRange = ep.resumeSupported && !plan.ignoreRange && hasRange && current
             val rStart = if (useRange) start else 0L
-            val requestedEnd = if (useRange) end else total - 1
+            val requestedEnd = if (useRange) end else data.size - 1L
             val length0 = requestedEnd - rStart + 1
             val rEnd = if (plan.capResponseBytes in 0 until length0) rStart + plan.capResponseBytes - 1 else requestedEnd
             val length = rEnd - rStart + 1
@@ -268,8 +273,9 @@ class MockHttpServer {
             ep.contentType?.let { ex.responseHeaders.add("Content-Type", it) }
             if (useRange) {
                 ex.responseHeaders.add("Accept-Ranges", "bytes")
-                ex.responseHeaders.add("Content-Range", "bytes $rStart-$rEnd/$total")
+                ex.responseHeaders.add("Content-Range", "bytes ${rStart + plan.rangeStartDelta}-$rEnd/$total")
             }
+            if (plan.gzip) ex.responseHeaders.add("Content-Encoding", "gzip")
             // A response we intend to cut short must not be kept alive / pooled, or the client
             // may reuse the poisoned connection for its retry and block forever. Force close.
             if (plan.truncateAfterBytes >= 0) {
@@ -348,6 +354,12 @@ class MockHttpServer {
         } finally {
             ex.close()
         }
+    }
+
+    private fun gzipBytes(data: ByteArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(out).use { it.write(data) }
+        return out.toByteArray()
     }
 
     private fun sleepChecking(ep: Endpoint, ms: Long) {

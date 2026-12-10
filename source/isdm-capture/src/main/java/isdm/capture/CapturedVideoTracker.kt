@@ -54,7 +54,8 @@ class CapturedVideoTracker : ICapturedVideoTracker {
         // The maps are guarded by this instance; look the video up under the lock, then call the UI
         // outside it. (This ran unsynchronized before.)
         val summary = synchronized(this) {
-            //TODO: Check for link refresh
+            // Link refresh is the manager's job once the download starts (LinkRefresher,
+            // including the expired-before-first-byte case); here we only offer the summary.
             httpVideoList[videoId]?.let { (source, _) ->
                 VideoSummary(
                     fileName = source.fileName,
