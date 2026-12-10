@@ -253,6 +253,7 @@ TOOL_DOWNLOAD=New
 TOOL_CLEAR=Clear
 TOOL_SETTINGS=Settings
 TOOL_DELETE=Delete
+TOOL_MENU=Menu
 
 ERR_NO_REFRESH=Unable to refresh link
 SUCCESS_REFRESH=Refresh link success

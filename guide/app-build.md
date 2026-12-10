@@ -450,6 +450,8 @@ looked frozen at 0%.
   - `AppToolBar`: all gaps 5 → 12 scaled px (New/Clear/Delete/Sort/Settings/search/menu).
   - `DownloadsDB`: `reportSaveResult` logs every save failure; `reportLoadResult` logs
     load failures only when the list file exists (silent first run).
+  - Toolbar accessibility: the icon-only menu button (`TOOL_MENU=Menu`) and the search
+    field now carry tooltip/accessible names; `I8NTest`+`LanguageFilesTest` 17/17.
 - GREEN: targeted tracker/unknown-size 7/7; broader HTTP set 46/46; `AppDBStoreTest` 4/4.
   Full suite (`mvn -f source/pom.xml -DskipTests=false test -B -o`): **1362 run,
   0 failures, 0 errors** (core 793, capture 75, manager 44, app 450; 210 platform-skipped).

@@ -96,7 +96,11 @@ class AppToolBar(
         this.btnSettingsGap = Box.createRigidArea(scaledSize(12, 0))
         this.btnSettings.addActionListener { showSettings() }
 
-        this.btnMenu = createToolButton(RemixIcon.MENU_LINE, CategoryStyle.neutralIcon())
+        this.btnMenu = createToolButton(RemixIcon.MENU_LINE, CategoryStyle.neutralIcon()).apply {
+            // Icon-only button: give hover text and screen readers the same name the row buttons carry.
+            toolTipText = text("TOOL_MENU")
+            accessibleContext.accessibleName = text("TOOL_MENU")
+        }
         btnMenu.addActionListener {
             showMenu(btnMenu, contextMenu)
         }
@@ -126,6 +130,7 @@ class AppToolBar(
             putClientProperty(
                 "JTextField.trailingIcon", createIcon(RemixIcon.SEARCH_LINE, 16, CategoryStyle.neutralIcon())
             )
+            accessibleContext.accessibleName = text("SEARCH")
         }
         val d = txtSearch.preferredSize
         val d2 = Dimension(d.width, d.height + 5.px)

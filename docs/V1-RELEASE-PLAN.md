@@ -130,8 +130,10 @@ Polish and parity:
       shows a gap vs the HTTP `LinkRefresher`.
 - [ ] FFmpeg/tool preflight in the video dialog (`NewVideoDownloadWindow`
       TODO) with an actionable message.
-- [ ] Main-toolbar accessible names/tooltips audit (after the spacing fix),
-      matching what the download-row buttons already have.
+- [x] Main-toolbar accessible names/tooltips audit (after the spacing fix),
+      matching what the download-row buttons already have. (Done 2026-12-10:
+      text buttons already carry their labels; the icon-only menu button and
+      the search field now have explicit tooltip/accessible names.)
 - [ ] Profile EDT/progress cadence before any “smoothness” timing change;
       progress updates are ~1/second by design.
 - [ ] Verify the `DownloadManager` filename/ext TODO and the `CoreUtils`

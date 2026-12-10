@@ -13,7 +13,8 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
   extra bytes, a cleanly-ended short answer retries the rest by range, and
   every reported percentage is clamped to 0–100.
 - **Main toolbar spacing:** New / Clear / Sort / Settings and the search/menu
-  controls are now separated by 12 scaled pixels instead of 5.
+  controls are now separated by 12 scaled pixels instead of 5, and the
+  icon-only menu button and search field have tooltip/accessible names.
 - **Download-list failures are no longer silent:** save failures are always
   logged, and load failures are logged when a list file exists.
 
