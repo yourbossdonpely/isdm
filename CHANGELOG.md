@@ -3,7 +3,7 @@
 All notable changes to ISDM (Internet Supreme Download Manager by Don PELY).
 Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
-## [Unreleased]
+## [v10.0.1-isdm] - 2026-12-10 — update checker fix, self-update flow
 
 ### Fixed
 
