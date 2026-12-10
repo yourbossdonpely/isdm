@@ -58,6 +58,8 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
     private val extensionUpdatePanels = mutableMapOf<Browser, ExtensionUpdatePanel>()
     /** EDT only. The delayed update check of a hidden start, until it runs. */
     private var pendingUpdateCheck: Timer? = null
+    /** EDT only. The daily re-check while ISDM keeps running. */
+    private var periodicUpdateCheck: Timer? = null
 
     init {
         title = ISDM_WINDOW_TITLE
@@ -76,6 +78,7 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         } else {
             checkForUpdates()
         }
+        startPeriodicUpdateCheck()
 
         //ProgressWindow().isVisible = true
     }
@@ -93,6 +96,18 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         addComponentListener(object : ComponentAdapter() {
             override fun componentShown(e: ComponentEvent) = runPendingUpdateCheck()
         })
+    }
+
+    /**
+     * The startup check covers launches; this covers a window left open for days.
+     * A found update downloads itself in the banner (see [UpdatePanel.showUpdate]),
+     * and the panel ignores re-checks that land mid-download or already-ready.
+     */
+    private fun startPeriodicUpdateCheck() {
+        periodicUpdateCheck = Timer(UPDATE_CHECK_INTERVAL_MS) { checkForUpdates() }.apply {
+            isRepeats = true
+            start()
+        }
     }
 
     private fun runPendingUpdateCheck() {
@@ -506,3 +521,6 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
 
 /** How long a start at login waits before its update check. */
 private const val HIDDEN_UPDATE_CHECK_DELAY_MS = 5 * 60 * 1000
+
+/** How often a running window re-checks for updates. */
+private const val UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
