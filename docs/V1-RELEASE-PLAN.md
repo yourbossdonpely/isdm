@@ -161,9 +161,12 @@ Distribution follow-ups:
 
 ## Checklist (release day, in order)
 
-1. [ ] `currentVersion` → next version, commit, tag to match, push tag.
-2. [ ] CI macOS DMG green; Windows MSI + Linux packages built.
+1. [x] `currentVersion` → next version, commit, tag to match, push tag.
+       (10.0.0 / `v10.0.0-isdm`, 2026-12-10.)
+2. [x] CI macOS DMG green; Windows MSI + Linux packages built.
 3. [ ] All three installers signed (macOS notarized + stapled).
+       (Still pending user accounts/secrets; 10.0.0 shipped unsigned.)
 4. [ ] Smoke-install each package on its OS; verify version + update check.
-5. [ ] Attach all assets + SHA256SUMS.txt (hash the exact release bytes); publish.
+5. [x] Attach all assets + SHA256SUMS.txt (hash the exact release bytes); publish.
+       (11 assets; MSI checksum re-verified from the live release.)
 6. [ ] Announce (README/SUPPORT channels).

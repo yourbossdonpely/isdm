@@ -481,3 +481,26 @@ looked frozen at 0%.
 - Verification: targeted Diagnostics+RefreshLink+I18N+LanguageFiles 22/22; full suite
   1,364 run, 0 failures (core 793, capture 75, manager 44, app 452; 210 skipped).
 - Release: major bump 9.2.4 → **10.0.0**, tag `v10.0.0-isdm` (see next entry).
+
+## 2026-12-10 — v10.0.0 released (11 assets, unsigned)
+
+- `currentVersion` 9.2.4 → **10.0.0** (major bump per maintainer request), tag
+  `v10.0.0-isdm`; `scripts/release-check.sh v10.0.0-isdm` OK. Full suite on the final
+  code: 1,364 run, 0 failures (core 793, capture 75, manager 44, app 452).
+- CI run 48480810958 (both macOS DMGs + Chrome/Firefox extension zips) green first try;
+  it created the release as a draft prerelease and attached those 4 assets.
+- Local builds: Windows MSI via `build-bundle.ps1 -Type msi` (WiX 7, Liberica pin,
+  unsigned — no `ISDM_SIGN_PFX`); Linux deb/rpm/Arch/tar.gz/flatpak via
+  `build-linux.sh -s` in Docker (image cached; the packaging steps are sequential, so
+  Docker sat at ~106% CPU — one core busy by design, 24 available, no limit set).
+- Staged all 10 files under their release names in `build/release-10.0.0/`,
+  `release-check.sh --checksums` wrote `SHA256SUMS.txt` (10 entries), uploaded the six
+  local installers + sums one file per `gh release upload`, then published the release
+  (title set, notes from the changelog, `--draft=false --prerelease=false`):
+  https://github.com/yourbossdonpely/isdm/releases/tag/v10.0.0-isdm
+- Verified after publish by re-downloading `ISDM-10.0.0.msi` + `SHA256SUMS.txt` from the
+  release: SHA-256 `96f5afe6…` matches. Assets (11): MSI, 5 Linux packages, arm64 + x64
+  DMGs, `isdm-chrome.zip`, `isdm-firefox.zip`, `SHA256SUMS.txt`.
+- Still open (user-side, unchanged): installer signing accounts/secrets, browser-store
+  submissions, manual GUI smoke pass. Announce posts remain manual
+  (`docs/PUBLICITY.md` / `docs/PUBLISH-LINKS.md`).
