@@ -574,3 +574,23 @@ looked frozen at 0%.
 - GREEN: `ContentRangeTest` 6 + the two new segmented tests; broader HTTP set
   (`TestHttpSegmentedDownload`, `TestHttpUnknownSize`, `TestHttpDownloadIntegrity`,
   `TestProgressTracker`) 46/46. Matrix item stays open (ongoing by design).
+
+## 2026-12-10 — UI: filling progress, un-clipped toolbar, Light/Dark toggle
+
+- Row progress: `DownloadRowPanel.StatusLabel` gained `progressFill` — while a download
+  runs (sized, allocating, waiting, assembling, moving) its words sit on a track that
+  fills gold to the percent; the glyphs are drawn twice, clipped at the fill edge
+  (plain color ahead of the fill, black on the gold), so they stay readable in both
+  themes. Unknown-size keeps the sweeping thin bar; Paused/Failed/Seeding pills win.
+- Popup ring: `CircularProgress` now fills a translucent wedge inside the dashed ring
+  behind the percentage (same sweep as the arc), and clamps its value to 0..100.
+- Toolbar clipping root cause: the main window had no minimum size and the search
+  field could not shrink. Fixes: tool buttons keep `minimumSize = preferredSize`
+  (full label always), the search field's minimum drops to 80 scaled px, and
+  `AppWindow` gets `minimumSize 680x400` before geometry restore.
+- Light/Dark toggle: new `Light`/`Dark` button right after Settings (sun/moon icon,
+  labeled with the mode it switches to, hidden in multi-select like Settings).
+  Clicking saves the opposite explicit theme and asks to restart now; restart uses
+  `AppLauncher.command()` + `AppExit` (themes apply at startup, as Settings notes).
+- Verification: `ThemeResolveTest` + `I8NTest` + `LanguageFilesTest` 19/19 (app compiles
+  clean). Visual check at narrow widths/high DPI still belongs to the manual smoke pass.

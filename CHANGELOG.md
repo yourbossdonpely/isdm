@@ -3,6 +3,23 @@
 All notable changes to ISDM (Internet Supreme Download Manager by Don PELY).
 Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
+## [Unreleased]
+
+### Added
+
+- **Progress fills up where the words are:** in the download list the
+  “Downloading %” status now carries a gold fill that grows behind the text,
+  and the progress window’s ring fills as a wedge behind its percentage.
+- **Light/Dark toggle in the top bar**, right after Settings: one click saves
+  the opposite mode and offers an immediate restart into it (theme changes
+  apply at startup, as Settings already notes).
+
+### Fixed
+
+- **Toolbar buttons no longer clip:** New/Clear/Sort/Settings keep their full
+  label width (the search field shrinks first) and the main window has a
+  minimum width, so “New” and “Clear” always read in full.
+
 ## [v10.0.1-isdm] - 2026-12-10 — update checker fix, self-update flow
 
 ### Fixed
