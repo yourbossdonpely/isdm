@@ -533,3 +533,24 @@ looked frozen at 0%.
   as a non-prerelease draft before CI attaches to it.
 - Verification: `UpdateCheckFlowTest` (5) + `UpdateInstallerTest` (7) green.
   Not yet released — ships with the next version bump when asked.
+
+## 2026-12-10 — v10.0.1 released (update checker fix + self-update flow)
+
+- Patch bump 10.0.0 → **10.0.1**, tag `v10.0.1-isdm`; release-check OK. Full suite on
+  final code: 1,367 run, 0 failures (core 793, capture 75, manager 44, app 455).
+- CI run 48574581175 (both DMGs + extension zips) green first try, attaching to its
+  draft-prerelease release as usual.
+- Local: MSI via `build-bundle.ps1 -Type msi` (first attempt died at the WiX check —
+  `~/.dotnet/tools` was not on that shell's PATH; prepended it and built with
+  `-SkipBuild` on the already-built jar). Linux five via `build-linux.sh -s` in Docker.
+- Staged 10 files under release names in `build/release-10.0.1/`, generated
+  `SHA256SUMS.txt` (10 entries), uploaded the six local installers + sums one file per
+  `gh` call (single-stream uploads at ~70 MB each took a few minutes total), published
+  with notes, then promoted with `gh api -X PATCH ... -f make_latest=true` (the 10.0.0
+  lesson applied this time) — API latest now returns v10.0.1-isdm.
+- Verified after publish by re-downloading the MSI + sums: SHA-256 `2b8365d9…` matches.
+  Assets (11): MSI, 5 Linux packages, arm64 + x64 DMGs, both extension zips, sums.
+  https://github.com/yourbossdonpely/isdm/releases/tag/v10.0.1-isdm
+- Installed 10.0.0 apps pick this up through the (fixed) latest pointer and their own
+  checker; 9.2.4 apps find it via the releases list whenever the API answers.
+  Still open user-side: signing accounts, store submissions, smoke pass, announce posts.
