@@ -78,22 +78,22 @@ class AppToolBar(
         this.btnNew.addActionListener {
             showMenu(btnNew, newMenu, alignStart = true)
         }
-        this.btnNewGap = Box.createRigidArea(scaledSize(5, 0))
+        this.btnNewGap = Box.createRigidArea(scaledSize(12, 0))
 
         this.btnClear = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_CLEAR", CategoryStyle.DANGER)
-        this.btnClearGap = Box.createRigidArea(scaledSize(5, 0))
+        this.btnClearGap = Box.createRigidArea(scaledSize(12, 0))
 
         this.btnDelete = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_DELETE", CategoryStyle.DANGER)
-        this.btnDeleteGap = Box.createRigidArea(scaledSize(5, 0))
+        this.btnDeleteGap = Box.createRigidArea(scaledSize(12, 0))
 
         this.btnSort = createToolButton(RemixIcon.SORT_DESC, buttonCallback, "TOOL_SORT", CategoryStyle.neutralIcon()) // "Stop all");
         this.btnSort.addActionListener {
             showMenu(btnSort, sortMenu)
         }
-        this.btnSortGap = Box.createRigidArea(scaledSize(5, 0))
+        this.btnSortGap = Box.createRigidArea(scaledSize(12, 0))
 
         this.btnSettings = createToolButton(RemixIcon.SETTINGS_4_LINE, buttonCallback, "TOOL_SETTINGS", CategoryStyle.neutralIcon()) // "Settings");
-        this.btnSettingsGap = Box.createRigidArea(scaledSize(5, 0))
+        this.btnSettingsGap = Box.createRigidArea(scaledSize(12, 0))
         this.btnSettings.addActionListener { showSettings() }
 
         this.btnMenu = createToolButton(RemixIcon.MENU_LINE, CategoryStyle.neutralIcon())
@@ -134,9 +134,9 @@ class AppToolBar(
 
         toolbar.apply {
             add(txtSearch)
-            add(Box.createRigidArea(scaledSize(5, 0)))
+            add(Box.createRigidArea(scaledSize(12, 0)))
             add(btnMenu)
-            add(Box.createRigidArea(scaledSize(5, 0)))
+            add(Box.createRigidArea(scaledSize(12, 0)))
         }
     }
 
