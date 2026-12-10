@@ -124,6 +124,29 @@ class DownloadManagerRefreshLinkTest : DownloadManagerTestBase() {
         assertTrue(served.isNotEmpty(), "the download restarted instead of resuming on the fresh link")
     }
 
+    /**
+     * A captured link that already expired before the first byte: the download is refused at
+     * once (zero progress), so the mid-download expiry path never fires — but the source link
+     * can still hand out a fresh signed URL, and the download should recover on its own.
+     */
+    @Test
+    fun linkExpiredBeforeFirstByteIsRefreshedFromSourceLink() {
+        fileServer.validToken = "new"
+        val task = httpTask().copy(
+            url = fileServer.url("old"), cookie = "cdn=1", knownFileSize = data.size.toLong(),
+            sourceUrl = fileServer.linkUrl, sourceCookie = "site=1",
+        )
+        dm.startHttpDownload(task)
+        remember()
+        assertTrue(
+            waitFor(60_000) { appDB.getById(task.id)?.status == RecordStatus.FINISHED }
+        , "download did not finish after its already-expired link was refreshed: ${appDB.getById(task.id)?.status}")
+        val finished = appDB.getById(task.id)!!
+        assertArrayEquals(data, File(dir, finished.fileName).readBytes(), "refreshed download produced a different file")
+        assertEquals(fileServer.url("new"), taskDB.getHttpTask(task.id)!!.url, "the fresh URL is the download's link now")
+        assertTrue(fileServer.linkCookies.isNotEmpty(), "the source link was never asked")
+    }
+
     @Test
     fun refreshedCookieReplacesTheOldOneInsteadOfBeingMerged() {
         val task = httpTask().copy(url = fileServer.url("old"), cookie = "session=old")

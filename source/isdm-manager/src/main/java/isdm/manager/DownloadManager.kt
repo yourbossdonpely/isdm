@@ -251,7 +251,9 @@ class DownloadManager(
                                         data.contentType
                                     )
                                 }
-                                //TODO: Check if only ext to be updated
+                                // A kept (user-renamed) name wins as-is; only a missing or
+                                // script extension is completed from the type (HeaderUtils
+                                // contract, see TestMimeTypes) — never replaced here.
                                 e.fileName = newFileName
                                 t.fileName = newFileName
                                 data.fileSize?.let { e.size = it }
@@ -1728,10 +1730,16 @@ class DownloadManager(
      * started: the caller then shows nothing.
      */
     private fun tryRefreshLink(id: Long, error: DownloadError): Boolean {
-        if (error != DownloadError.LinkExpired) return false
+        // A link that expired before the first byte (a captured download started late) is
+        // refused as an invalid response at zero progress, not as LinkExpired; refreshing
+        // from the source link is still the right recovery for that one case. The claim in
+        // LinkRefresher stops a second zero-progress attempt from looping.
+        val expiredAtStart = error == DownloadError.InvalidResponse
+        if (error != DownloadError.LinkExpired && !expiredAtStart) return false
         val task = taskInfoDB.getHttpTask(id)?.takeIf { it.sourceUrl != null } ?: return false
         val state = AtomicIO.readTransacted("$id.state", configDir) { fs -> readContext(fs, downloadHost, "", "") }
             .getOrNull()
+        if (expiredAtStart && (state?.downloaded?.get() ?: store.getById(id)?.downloaded ?: 0L) > 0L) return false
         if (!linkRefresher.claim(id, state?.downloaded?.get() ?: 0L)) return false
         Logger.info("ISDM", "Download $id: link expired, asking its source link for a fresh one")
         Thread({
