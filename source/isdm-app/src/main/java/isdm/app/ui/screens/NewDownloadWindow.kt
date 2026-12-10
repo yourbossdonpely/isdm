@@ -24,12 +24,16 @@ import isdm.app.utils.scaledSize
 import isdm.app.utils.validateURL
 import isdm.app.utils.windowIconImages
 import isdm.core.downloaders.HttpDownloadTaskInfo
+import isdm.core.network.http.Range
+import isdm.core.network.http.impl.HttpClientImpl
 import isdm.core.util.*
 import isdm.core.util.CoreUtils.uniqueId
 import isdm.integration.EventChannel
 import isdm.manager.DuplicateKind
 import isdm.manager.RecordStatus
 import java.awt.*
+import java.awt.event.FocusAdapter
+import java.awt.event.FocusEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.awt.event.WindowAdapter
@@ -57,6 +61,11 @@ class NewDownloadWindow : JDialog(null as Window?) {
     private lateinit var lbAddress: JLabel
     private lateinit var storageStatus: StorageStatusLabel
     private lateinit var tempFolderCards: TempFolderCards
+    private lateinit var lblPreflight: JLabel
+
+    /** The size the one-byte server probe learned for [probedUrl], when it learned one. */
+    private var probedSize: Long? = null
+    private var probedUrl: String? = null
 
     private var taskInfo: HttpDownloadTaskInfo? = null
 
@@ -105,6 +114,9 @@ class NewDownloadWindow : JDialog(null as Window?) {
         }
         contentPane.add(txtUrl, gbcTxtUrl)
         txtUrl.columns = 30
+        txtUrl.addFocusListener(object : FocusAdapter() {
+            override fun focusLost(e: FocusEvent) = probeServer()
+        })
 
         val lblFile = JLabel(text("ND_FILE"))
         lblFile.horizontalAlignment = SwingConstants.RIGHT
@@ -169,8 +181,15 @@ class NewDownloadWindow : JDialog(null as Window?) {
             alignmentX = Component.LEFT_ALIGNMENT
         }
 
+        lblPreflight = JLabel("").apply {
+            alignmentX = Component.LEFT_ALIGNMENT
+            foreground = UIManager.getColor("Label.foreground")
+        }
+
         // Glue rather than a fixed gap: the link stays on the bottom edge as the dialog is resized.
         val infoBox = Box.createVerticalBox().apply {
+            add(lblPreflight)
+            add(Box.createRigidArea(scaledSize(0, 4)))
             add(storageStatus)
             // A minimum gap, so the ignore link never touches the storage line in a short dialog.
             add(Box.createRigidArea(scaledSize(0, 12)))
@@ -254,7 +273,63 @@ class NewDownloadWindow : JDialog(null as Window?) {
     /** The storage line for the folder the file will be written to. */
     private fun updateStorageStatus() {
         if (!::storageStatus.isInitialized || !::picker.isInitialized) return
-        storageStatus.update(picker.targetFolder, taskInfo?.knownFileSize)
+        storageStatus.update(picker.targetFolder, probedSize ?: taskInfo?.knownFileSize)
+    }
+
+    /**
+     * One-byte range probe, off the EDT: what the server says this URL is — its size when it
+     * states one, and whether it supports resuming. The result feeds the storage line (a
+     * probed size is checked against the destination's free space) and the preflight line.
+     * Runs when the address field loses focus and when a captured download is shown;
+     * typing a new address clears the old result.
+     */
+    private fun probeServer() {
+        if (!::txtUrl.isInitialized || !::lblPreflight.isInitialized) return
+        val url = txtUrl.text.trim()
+        if (url.isEmpty() || !validateURL(url) || url == probedUrl) return
+        probedUrl = url
+        probedSize = null
+        lblPreflight.text = text("ND_PREFLIGHT_CHECKING")
+        val headers = taskInfo?.takeIf { it.url == url }?.headers
+        val cookie = taskInfo?.takeIf { it.url == url }?.cookie
+        Thread({
+            var total: Long? = null
+            var ranges = false
+            var ok = false
+            val c = AppContext.config
+            val client = HttpClientImpl(1, c.toProxy(), readTimeoutSeconds = 10, proxyUser = c.proxyUser, proxyPassword = c.proxyPass)
+            try {
+                client.getResponse(url, headers, cookie, Range(0, 0)).getOrNull()?.use { r ->
+                    ok = r.statusCode in 200..299
+                    ranges = r.statusCode == 206 || r.getHeader("Accept-Ranges")?.contains("bytes", ignoreCase = true) == true
+                    total = r.contentRangeTotal ?: r.contentLength?.takeIf { it > 0 && ok }
+                }
+            } catch (e: Exception) {
+                Logger.info("ISDM", "Preflight probe failed for $url: ${e.message}")
+            } finally {
+                client.close()
+            }
+            val probedTotal = total
+            val probedRanges = ranges
+            val probedOk = ok
+            SwingUtilities.invokeLater {
+                if (txtUrl.text.trim() != url) return@invokeLater
+                probedSize = probedTotal
+                lblPreflight.text = preflightText(probedTotal, probedRanges, probedOk)
+                updateStorageStatus()
+            }
+        }, "isdm-preflight").apply { isDaemon = true }.start()
+    }
+
+    private fun preflightText(total: Long?, ranges: Boolean, ok: Boolean): String {
+        if (!ok) return text("ND_PREFLIGHT_FAILED")
+        val size = total?.let { FormatHelper.formatSize(it.toDouble()) }
+        return when {
+            size != null && ranges -> text("ND_PREFLIGHT_SIZE_RANGE").format(size)
+            size != null -> text("ND_PREFLIGHT_SIZE_NORANGE").format(size)
+            ranges -> text("ND_PREFLIGHT_UNKNOWN_RANGE")
+            else -> text("ND_PREFLIGHT_UNKNOWN_NORANGE")
+        }
     }
 
     override fun dispose() {
@@ -579,6 +654,7 @@ class NewDownloadWindow : JDialog(null as Window?) {
         this.adjustSize()
         this.setLocationRelativeTo(null)
         this.isVisible = true
+        probeServer()
     }
 
     /** Picks the file-type glyph, the one the row will show. */
@@ -595,6 +671,10 @@ class NewDownloadWindow : JDialog(null as Window?) {
     }
 
     private fun urlUpdated(e: DocumentEvent) {
+        // A new address invalidates the previous probe result.
+        probedSize = null
+        probedUrl = null
+        if (::lblPreflight.isInitialized) lblPreflight.text = ""
         try {
             val doc = e.document
             val len = doc.length

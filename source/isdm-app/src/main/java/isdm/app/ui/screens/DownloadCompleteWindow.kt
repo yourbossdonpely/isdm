@@ -189,9 +189,12 @@ class DownloadCompleteWindow : JFrame() {
 
     fun setDetails(file: String, folder: String, fileSize: Long, checksumSource: ChecksumSource?, note: String? = null) {
         this.checksumSource = checksumSource
-        // One line about how the download was saved when it wasn't the usual way (a fallback); none otherwise.
-        lblNote.text = note.orEmpty()
-        lblNote.isVisible = note != null
+        // One line about how the download was saved when it wasn't the usual way (a fallback);
+        // otherwise, when a checksum can be fetched for this download, say verification is
+        // available instead of leaving the Verify button to speak for itself.
+        val shownNote = note ?: if (checksumSource != null) text("CD_CHECKSUM_AVAILABLE") else null
+        lblNote.text = shownNote.orEmpty()
+        lblNote.isVisible = shownNote != null
         btnVerify.isVisible = checksumSource != null
         downloadedFile = File(folder, file)
         btnDrag.isVisible = downloadedFile.exists()

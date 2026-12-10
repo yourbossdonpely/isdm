@@ -5,8 +5,10 @@ import isdm.app.I8N
 import isdm.app.utils.AutoStart
 import isdm.app.OS
 import isdm.app.utils.WaylandToolkit
+import isdm.app.update.UpdateChecker
 import isdm.app.utils.chooseFile
 import isdm.app.utils.detectOS
+import isdm.app.utils.setClipBoardText
 import isdm.app.utils.scaledInsets
 import isdm.app.utils.scaledSize
 import java.awt.Dimension
@@ -64,6 +66,7 @@ class AdvancedConfigPanel : SettingsPanel() {
                 settingsRow(I8N.text("MSG_SWING_CHOOSER"), I8N.text("MSG_SWING_CHOOSER_SUB"), tglSwingChooser),
                 settingsRow(I8N.text("MSG_FORCE_IPV4"), I8N.text("MSG_FORCE_IPV4_SUB"), tglForceIpv4),
                 settingsRow(I8N.text("MSG_LOGS"), I8N.text("MSG_LOGS_SUB"), settingsButton(I8N.text("MSG_LOGS_OPEN")) { openLogs() }),
+                settingsRow(I8N.text("MSG_DIAGNOSTICS"), I8N.text("MSG_DIAGNOSTICS_SUB"), settingsButton(I8N.text("MSG_DIAGNOSTICS_COPY")) { copyDiagnostics() }),
             )
         )
         add(settingsGap())
@@ -145,6 +148,33 @@ class AdvancedConfigPanel : SettingsPanel() {
         isdm.core.util.Logger.flush()
         runCatching { isdm.app.utils.openFolderExternal(null, dir.absolutePath) }
             .onFailure { isdm.core.util.Logger.error("Could not open the logs folder $dir", it) }
+    }
+
+    /** Copies the [Diagnostics] summary to the clipboard, for pasting into a bug report. */
+    private fun copyDiagnostics() {
+        val logDir = isdm.core.util.Logger.logFolder
+        val logFiles = logDir?.listFiles()
+            ?.filter { it.isFile }
+            ?.sortedByDescending { it.lastModified() }
+            ?.take(5)
+            ?.map { it.name to it.length() }
+            ?: emptyList()
+        val counts = runCatching {
+            AppContext.db.findAll { true }.groupBy { it.status.name }.mapValues { it.value.size }
+        }.getOrDefault(emptyMap())
+        val text = Diagnostics.build(
+            version = UpdateChecker.loadConfig()?.currentVersion?.removePrefix("v") ?: "unknown",
+            osName = System.getProperty("os.name").orEmpty(),
+            osArch = System.getProperty("os.arch").orEmpty(),
+            javaVersion = System.getProperty("java.version").orEmpty(),
+            javaVendor = System.getProperty("java.vendor").orEmpty(),
+            configDir = AppContext.configDir,
+            logFolder = logDir?.absolutePath,
+            logFiles = logFiles,
+            counts = counts,
+        )
+        setClipBoardText(text)
+        isdm.core.util.Logger.info("Diagnostics summary copied to the clipboard")
     }
 
     fun load() {

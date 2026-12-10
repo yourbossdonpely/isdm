@@ -35,6 +35,7 @@ import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import java.io.File
 import java.util.Locale
 import javax.swing.*
 import javax.swing.event.DocumentEvent
@@ -287,9 +288,15 @@ class NewVideoDownloadWindow : JDialog(null as Window?) {
             return
         }
 
+        // Merging with ffmpeg is optional (the built-in muxer is the fallback), but once the
+        // user turns it on a missing executable would only fail after the whole download.
+        if (AppContext.config.useFfmpegMuxer && !File(AppContext.config.ffmpegPath.trim()).isFile) {
+            MessageBox.show(this, null, text("MSG_FFMPEG_MISSING"))
+            return
+        }
+
         try {
             val name = FileUtils.sanitizeFileName(file)!!
-            //TODO: Check FFmpeg required
 
             val convertToSrt = chkSaveAsSrt.isVisible && chkSaveAsSrt.isSelected
             if (chkSaveAsSrt.isVisible && AppContext.config.saveSubtitlesAsSrt != convertToSrt) {
