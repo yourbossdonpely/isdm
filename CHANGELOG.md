@@ -3,6 +3,20 @@
 All notable changes to ISDM (Internet Supreme Download Manager by Don PELY).
 Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
+## [Unreleased]
+
+### Fixed
+
+- **Download progress can no longer exceed 100%.** A bounded 206 answer no
+  longer has its part length mistaken for the whole-file total, chunked
+  (no-length) answers stop at the expected chunk bound instead of counting
+  extra bytes, a cleanly-ended short answer retries the rest by range, and
+  every reported percentage is clamped to 0–100.
+- **Main toolbar spacing:** New / Clear / Sort / Settings and the search/menu
+  controls are now separated by 12 scaled pixels instead of 5.
+- **Download-list failures are no longer silent:** save failures are always
+  logged, and load failures are logged when a list file exists.
+
 ## [v9.2.4-isdm] - 2026-12-03 — Installer docs
 
 - Documents the installer as it exists (wizard pages, per-user and
@@ -197,7 +211,3 @@ License: GPL-3.0-or-later (see `LICENSE` and `ATTRIBUTION.md`).
   from Settings → Browsers, or load the release zips by hand (Firefox
   needs Developer Edition or Nightly until the store listing ships).
 - Linux packages are unsigned.
-- Reported, under diagnosis: on some servers a download's counted bytes
-  can run past the file size (progress over 100%, extra bytes fetched).
-  A fix with a regression test follows in the next patch once the log
-  confirms the path.

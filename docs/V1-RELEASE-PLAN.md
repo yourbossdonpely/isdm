@@ -22,7 +22,7 @@ continues at 10. See "Version story".)
 ## Version story
 
 Single source of truth: `currentVersion` in
-`source/isdm-app/src/main/resources/app-version.json` (now `9.1.0`). It feeds
+`source/isdm-app/src/main/resources/app-version.json` (now `9.2.4`). It feeds
 the DMG name, deb/rpm/Arch versions, the Windows kit, the MSI `Version`,
 the About dialog, the torrent peer-id, and the extension handshake.
 
@@ -53,6 +53,20 @@ match (e.g. `v9.1.0-isdm` for a preview), push tag.
 - [x] `CHANGELOG.md`: exists with v0.1.0–v0.4.0, `Unreleased` and known issues
       (the stable-entry rewrite happens when the stable tag is cut).
 - [x] Decide: recover or rewrite the missing PACKAGING.md — rewritten at repo root (never in history; reconstructed from the scripts).
+- [x] Fix download progress exceeding 100%: regression tests first, then the
+      root-cause fix (total-size selection, bounded no-length reads) plus
+      0..100 clamps in `ProgressTracker`/manager. Evidence and plan:
+      `docs/HANDOFF-2026-12-10.md`. Fix and push only — **no release/tag**
+      unless the user re-asks. (Done 2026-12-10: `Content-Range` total wins on
+      206s, short bounded/no-length answers retry the rest by range, exact
+      chunk-completion check, clamped percentages; see `TestProgressTracker`
+      and `TestHttpUnknownSize`.)
+- [x] Widen the main toolbar spacing (New/Clear/Sort et al. sat 5 scaled px
+      apart in `AppToolBar.kt`; now 12 scaled px). Narrow-window/HiDPI still
+      worth a visual check in the smoke pass.
+- [x] Audit the six `//TODO: Check errors` in `DownloadsDB.kt` so `AtomicIO`
+      load/save failures are surfaced, not dropped. (Done 2026-12-10: saves
+      always log failures; loads log when a file exists, silent on first run.)
 
 ### 2. Sign installers (needs user accounts + secrets — agent cannot do this part)
 
@@ -88,6 +102,46 @@ match (e.g. `v9.1.0-isdm` for a preview), push tag.
 - [x] Tag/version drift guard: `scripts/release-check.sh <tag>` fails when the
       tag's numeric core and `currentVersion` disagree.
 - [x] `SHA256SUMS.txt` automation: `scripts/release-check.sh --checksums <dir>`.
+
+### 4. Improvement backlog (logged 2026-12-10; detail in `docs/HANDOFF-2026-12-10.md`)
+
+Validate current behavior before building each item — some may already partly
+exist. The over-100% fix, toolbar spacing, and `DownloadsDB` audit are tracked
+in workstream 1 above; signing, the smoke pass, and Linux GPG in workstreams
+1–2. Everything new from the 2026-12-10 brainstorm is listed here:
+
+Reliability:
+
+- [ ] New-download preflight: size known/unknown, range support, destination
+      free space/writability, ffmpeg/yt-dlp readiness, in plain language.
+- [ ] One-click diagnostics bundle (local-only; no cookies/secrets) for bug
+      reports: version, status codes, relevant headers, chunk map, retries.
+- [ ] Server-compatibility test matrix: 200 vs bounded/unbounded 206,
+      chunked/no-length, `Content-Range: */total` (416), signed-URL redirects,
+      gzip, pause/resume at chunk boundaries.
+- [ ] Surface completion verification in the UI; offer repair/retry instead of
+      publishing a mismatched file.
+- [ ] Batch: “retry failed items only” with per-item error text (check
+      `BatchFilesView` first — `failedFiles` is already tracked).
+
+Polish and parity:
+
+- [ ] Captured-media link refresh parity, if tracing `CapturedVideoTracker`
+      shows a gap vs the HTTP `LinkRefresher`.
+- [ ] FFmpeg/tool preflight in the video dialog (`NewVideoDownloadWindow`
+      TODO) with an actionable message.
+- [ ] Main-toolbar accessible names/tooltips audit (after the spacing fix),
+      matching what the download-row buttons already have.
+- [ ] Profile EDT/progress cadence before any “smoothness” timing change;
+      progress updates are ~1/second by design.
+- [ ] Verify the `DownloadManager` filename/ext TODO and the `CoreUtils`
+      attachment-filename TODO; fix only if reproduced.
+
+Distribution follow-ups:
+
+- [ ] After Chrome/Firefox listings are live (see `docs/STORE-SUBMISSION.md`;
+      retake the stale pre-gold screenshot first), point the in-app install
+      buttons and update banner at the store URLs.
 
 ## Checklist (release day, in order)
 

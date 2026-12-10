@@ -14,7 +14,8 @@
   <img src="https://img.shields.io/badge/UI-gold%20%2B%20black-black?style=flat-square" alt="Gold UI"/>
 </p>
 
-> **Status:** v0.4.0 published — gold UI shipped in Windows, macOS, and Linux installers.
+> **Status:** v9.2.4 published — gold UI shipped in Windows, macOS, and Linux installers
+> (v9.2.4 binaries match v9.2.3; see `CHANGELOG.md`).
 > Desktop only (Windows / macOS / Linux); mobile was removed from scope.
 > Next: `v10.0.0` stable with signed installers ([plan](docs/V1-RELEASE-PLAN.md),
 > [signing steps](docs/SIGNING.md)).
@@ -60,6 +61,7 @@ isdm/
 | File | What it covers |
 |---|---|
 | [`docs/V1-RELEASE-PLAN.md`](docs/V1-RELEASE-PLAN.md) | what's left before the stable release |
+| [`docs/HANDOFF-2026-12-10.md`](docs/HANDOFF-2026-12-10.md) | session handoff: current state, the toolbar + over-100% investigations, pending fixes, feature backlog |
 | [`docs/SIGNING.md`](docs/SIGNING.md) | installer signing: current state + steps |
 | [`docs/SMOKETEST.md`](docs/SMOKETEST.md) | the 15-minute manual pass before a tag |
 | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | measured contrast, keyboard, screen readers |
@@ -109,13 +111,13 @@ Read that file first before touching any build/packaging work, and append to it 
 
 ## Releases
 
-Latest `v0.4.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v0.4.0-isdm
+Latest `v9.2.4-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v9.2.4-isdm
 (Full set: Windows `.msi`, macOS `.dmg` for Apple Silicon and Intel — both built by CI,
 Linux `.deb` / `.rpm` / Arch / `.tar.gz` / `.flatpak`, `SHA256SUMS.txt`, Chrome + Firefox
 extension zips. The portable `isdm-app.jar` is also attached: it is an *advanced* option
 for anyone who already has JDK 25, not an installer — use the installers above.)
 
-Earlier milestones: `v0.1.0-isdm` (first preview, gold look), `v0.2.0-isdm` (first full installer set), `v0.3.0-isdm` (System Monitor preview).
+Earlier milestones: `v0.1.0-isdm` (first preview, gold look), `v0.2.0-isdm` (first full installer set), `v0.3.0-isdm` (System Monitor preview), `v0.4.0-isdm` (Insights + in-app updates), then the `v9.2.x-isdm` line (signing pipeline, progress fixes, menu labels).
 
 Release plan:
 

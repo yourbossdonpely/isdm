@@ -7,8 +7,11 @@
 > in `README.md` ("Build log" section) which points here.
 
 Desktop scope: **Windows, macOS, Linux only** (mobile removed).
-Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `9.1.0`).
-Latest release tag: `v0.4.0-isdm` (published on GitHub; earlier: `v0.1.0-isdm`, `v0.2.0-isdm`, `v0.3.0-isdm`).
+Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `9.2.4`).
+Latest release tag: `v9.2.4-isdm` (published on GitHub; earlier: `v9.2.3-isdm`, `v9.2.2-isdm`,
+`v9.2.1-isdm`, `v9.2.0-isdm`, `v0.4.0-isdm`, `v0.3.0-isdm`, `v0.2.0-isdm`, `v0.1.0-isdm`).
+Session handoff (state, decisions, and pending work from the 2026-12-10 investigation):
+[`docs/HANDOFF-2026-12-10.md`](../docs/HANDOFF-2026-12-10.md).
 
 ## 2026-11-28 — Full read + first successful build (Windows host)
 - Read: root `README.md`, `ATTRIBUTION.md`, `docs/GOLD-UI-PLAN.md`, `preview_gold.py`,
@@ -402,3 +405,54 @@ looked frozen at 0%.
   `gh run rerun` rebuilt it green. `latest` needed ~10 min to settle after publish. Lesson: verify
   SHA256SUMS by re-downloading (a stale `$env:TEMP` copy nearly shipped), and use `curl.exe`, never the
   `curl` alias (PS 5.1 `Invoke-WebRequest` mangles redirect checks).
+
+## 2026-12-10 — Catch-up, toolbar + over-100% investigation (no code changes, no release)
+
+- Session start state: clean tree on `main` synced with `origin/main` at `0f92f08`;
+  `currentVersion` 9.2.4, latest tag `v9.2.4-isdm`; post-tag commits were publicity
+  docs/links only. `gh issue list --state open` returned no open issues.
+- User reports: (1) top-bar **New / Clear / Sort** controls are too close together;
+  (2) download progress can exceed 100% and must never do so. Full evidence, ranked
+  hypotheses, the agreed test-first fix plan, and the feature backlog are recorded in
+  [`docs/HANDOFF-2026-12-10.md`](../docs/HANDOFF-2026-12-10.md) — start there.
+- Headline findings: toolbar separators are 5 scaled px (`AppToolBar.kt`); the
+  single-file percentage in `ProgressTracker` is computed with no upper clamp and
+  nothing downstream clamps it; two further leads need regression tests — total-size
+  precedence on bounded 206s (`HttpDownloader.onChunkConnected` prefers the part
+  `Content-Length` over the `Content-Range` total) and unbounded EOF reads in
+  `HttpChunkRetriever.copyDataWithoutLength` when an expected bound is known.
+- Baseline only (does not cover the oversized/bounded response shapes):
+  isdm-core `TestHttpUnknownSize,TestHttpSegmentedDownload,TestHttpDownloadIntegrity,
+  TestStreamingResumeProgress` — 35 run, 0 failures.
+- Standing instruction recorded for the next session: fix both issues test-first,
+  verify, commit and push — but **do not cut a release** (no version bump/tag/publish)
+  unless the user re-asks. No product code was changed in this session.
+
+## 2026-12-10 — Over-100% fix, toolbar spacing, DownloadsDB error logging (implemented)
+
+- Test-first (RED watched before each production change):
+  - `TestProgressTracker` (new): progress reported 120 and −25.
+  - `TestHttpUnknownSize.boundedFirstResponse_totalComesFromContentRange`: the old
+    total precedence published a truncated 100,000-byte file for a 400,000-byte file.
+  - `TestHttpUnknownSize.chunkedResponseWithExtraBytes_stopsAtTheFileBound`: extra
+    chunked bytes failed the download with `InternalError` (segments did not make up
+    the file). Mock server gained `capResponseBytes`/`overshootBytes` plans for these.
+  - `AppDBStoreTest` (2 new): corrupt list load and unwritable save produced no log.
+- Fixes:
+  - `Content-Range` total wins over a 206 part's `Content-Length`
+    (`HttpDownloader.onChunkConnected`); a cleanly-ended short bounded answer now
+    retries the remainder by range (`HttpChunkRetriever`); exact chunk completion
+    (`downloaded == length`) required to publish.
+  - `copyDataWithoutLength` stops at the known chunk bound (≤64 KB fills) and a short
+    EOF retries by range when range support is known; over-length counts fail the chunk.
+  - Every percentage producer clamped to 0..100 in `ProgressTracker`, again in
+    `DownloadManager` (record, progress event, assemble, change-folder recompute).
+  - `AppToolBar`: all gaps 5 → 12 scaled px (New/Clear/Delete/Sort/Settings/search/menu).
+  - `DownloadsDB`: `reportSaveResult` logs every save failure; `reportLoadResult` logs
+    load failures only when the list file exists (silent first run).
+- GREEN: targeted tracker/unknown-size 7/7; broader HTTP set 46/46; `AppDBStoreTest` 4/4.
+  Full suite (`mvn -f source/pom.xml -DskipTests=false test -B -o`): **1362 run,
+  0 failures, 0 errors** (core 793, capture 75, manager 44, app 450; 210 platform-skipped).
+- Docs: `CHANGELOG.md` Unreleased Fixed entries added and the over-100% known issue
+  removed; to-do items ticked in `docs/V1-RELEASE-PLAN.md` and
+  `docs/HANDOFF-2026-12-10.md`. No version bump, tag, or release (per standing instruction).
