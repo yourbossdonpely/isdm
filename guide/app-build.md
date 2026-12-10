@@ -504,3 +504,32 @@ looked frozen at 0%.
 - Still open (user-side, unchanged): installer signing accounts/secrets, browser-store
   submissions, manual GUI smoke pass. Announce posts remain manual
   (`docs/PUBLICITY.md` / `docs/PUBLISH-LINKS.md`).
+
+## 2026-12-10 — Update checker false "up to date" + self-update flow
+
+- Report: Help > Check for updates on a 9.2.4 install said "You're up to date" with
+  10.0.0 published. Reproduced root cause: `curl` to the releases API from this IP
+  returns **403 API rate limit exceeded** (unauthenticated, shared IP);
+  `fetchReleases` returned null and every null meant "up to date".
+- Fix: `UpdateChecker` now returns a sealed `CheckOutcome` (Found / UpToDate /
+  Failed). API failure falls back to the non-API `/releases/latest` redirect for its
+  tag and synthesizes the standard asset names + a probed `SHA256SUMS.txt` URL.
+  Manual check reports failure honestly; auto-check stays silent.
+  `UpdateCheckFlowTest` covers API-found, fallback-found, fallback-current, both-down.
+- Flow: `UpdatePanel.showUpdate` now auto-downloads the matching installer in the
+  background with a full-width progress bar across the bottom banner (determinate
+  when the size is known, sweeping otherwise, clamped 0–100), then offers
+  "Restart to install" (confirm → passive installer / bundle replace / pkexec →
+  relaunch). Re-checks no longer clobber an in-flight download or a ready installer,
+  a dismissed version stays dismissed until a manual check, and `AppWindow` re-checks
+  daily while open. Also fixed: the panel dropped `checksumsUrl` before download, so
+  SHA-256 verification never actually ran from the UI.
+- Release plumbing lesson: CI creates the release as a draft *prerelease*; publishing
+  it with `gh release edit --prerelease=false` did **not** promote it to GitHub's
+  "latest" (API and web redirect kept pointing at v9.2.4). Fixed live with
+  `gh api -X PATCH repos/.../releases/<id> -f make_latest=true`; API latest now
+  returns v10.0.0-isdm (web redirect follows when the edge cache catches up).
+  Future releases: run that PATCH after publishing, or create the release manually
+  as a non-prerelease draft before CI attaches to it.
+- Verification: `UpdateCheckFlowTest` (5) + `UpdateInstallerTest` (7) green.
+  Not yet released — ships with the next version bump when asked.

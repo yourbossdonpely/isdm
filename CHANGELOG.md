@@ -3,6 +3,22 @@
 All notable changes to ISDM (Internet Supreme Download Manager by Don PELY).
 Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
+## [Unreleased]
+
+### Fixed
+
+- **Update check no longer reports a false "up to date".** When GitHub's API
+  refused the check (its unauthenticated rate limit rejects shared IPs for
+  hours), the checker now falls back to the latest-release redirect and
+  synthesizes this machine's installer URL; if both paths fail, the manual
+  check says so instead of claiming the app is current.
+- **Self-update flow:** a found update now downloads itself in the background
+  with a full-width loading bar at the bottom of the window, then asks to
+  restart and install. The download is verified against the release's
+  `SHA256SUMS.txt` (the checksums URL was previously dropped before download).
+- The window re-checks for updates daily while it stays open (in addition to
+  the startup check); a tucked-away banner stays tucked for that version.
+
 ## [v10.0.0-isdm] - 2026-12-10 — 10.0.0
 
 ### Added
