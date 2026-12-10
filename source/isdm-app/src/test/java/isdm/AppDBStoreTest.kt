@@ -7,10 +7,13 @@ import isdm.app.AppDB
 import isdm.core.downloaders.DownloadType
 import isdm.manager.DbRecord
 import isdm.manager.RecordStatus
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.PrintStream
 import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** [AppDB] as a [isdm.manager.DownloadStore]: a record whose status changes leaves the list file it was in. */
 class AppDBStoreTest {
@@ -49,6 +52,37 @@ class AppDBStoreTest {
         val loaded = reload()
         assertEquals(1, loaded.size, "left the active list for the finished one")
         assertEquals(RecordStatus.FINISHED, loaded.getById(1)?.status, "comes back finished")
+    }
+
+    /** Runs [block] with stderr captured, so [isdm.core.util.Logger] errors can be asserted. */
+    private fun captureErr(block: () -> Unit): String {
+        val out = ByteArrayOutputStream()
+        val old = System.err
+        System.setErr(PrintStream(out, true, "UTF-8"))
+        try {
+            block()
+        } finally {
+            System.setErr(old)
+        }
+        return out.toString("UTF-8")
+    }
+
+    @Test
+    fun `a corrupt list file is logged, not silently dropped`() {
+        File(dir, "active-downloads.dat").writeBytes(byteArrayOf(1, 2, 3))
+        val db = AppDB(dir.absolutePath)
+        val err = captureErr { db.loadRecords() }
+        assertEquals(0, db.size, "nothing readable to load")
+        assertTrue("Unable to load active-downloads.dat" in err, "load failure must be logged, was: $err")
+    }
+
+    @Test
+    fun `a failed save is logged, not silently dropped`() {
+        val blocker = File(dir, "blocked")
+        blocker.writeText("not a directory")
+        val db = AppDB(blocker.absolutePath)
+        val err = captureErr { db.add(record(1, RecordStatus.PAUSED)) }
+        assertTrue("Unable to save paused-downloads.dat" in err, "save failure must be logged, was: $err")
     }
 
     @Test

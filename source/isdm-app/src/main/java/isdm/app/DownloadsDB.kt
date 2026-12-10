@@ -175,6 +175,17 @@ class AppDB(private val configDir: String) : DownloadStore {
         }
     }
 
+    /** A failed save must be visible: the in-memory list and the file would otherwise drift apart silently. */
+    private fun reportSaveResult(fileName: String, res: Result<Unit>) {
+        res.onFailure { Logger.error("ISDM", "Unable to save $fileName in $configDir", it) }
+    }
+
+    /** A failed load is logged only when a file exists; a missing list file is a normal first run. */
+    private fun reportLoadResult(fileName: String, res: Result<*>) {
+        if (!AtomicIO.exists(fileName, configDir)) return
+        res.onFailure { Logger.error("ISDM", "Unable to load $fileName in $configDir", it) }
+    }
+
     @Synchronized
     fun saveActiveRecords() {
         val res = AtomicIO.writeTransacted(activeFileName, configDir) { fs ->
@@ -188,7 +199,7 @@ class AppDB(private val configDir: String) : DownloadStore {
                 }
             }
         }
-        //TODO: Check errors
+        reportSaveResult(activeFileName, res)
     }
 
     private fun loadRecordsFromStream(fs: DataInputStream, paused: Boolean, file: ListFile): Int {
@@ -214,7 +225,7 @@ class AppDB(private val configDir: String) : DownloadStore {
         val res = AtomicIO.readTransacted(activeFileName, configDir) { fs ->
             lastActiveCount = loadRecordsFromStream(fs, paused = true, ListFile.ACTIVE)
         }
-        //TODO: Check errors
+        reportLoadResult(activeFileName, res)
     }
 
     @Synchronized
@@ -230,14 +241,14 @@ class AppDB(private val configDir: String) : DownloadStore {
                 }
             }
         }
-        //TODO: Check errors
+        reportSaveResult(pausedFileName, res)
     }
 
     private fun loadPausedRecords() {
         val res = AtomicIO.readTransacted(pausedFileName, configDir) { fs ->
             lastPausedCount = loadRecordsFromStream(fs, paused = true, ListFile.PAUSED)
         }
-        //TODO: Check errors
+        reportLoadResult(pausedFileName, res)
     }
 
     @Synchronized
@@ -253,14 +264,14 @@ class AppDB(private val configDir: String) : DownloadStore {
                 }
             }
         }
-        //TODO: Check errors
+        reportSaveResult(finishedFileName, res)
     }
 
     private fun loadFinishedRecords() {
         val res = AtomicIO.readTransacted(finishedFileName, configDir) { fs ->
             lastFinishedCount = loadRecordsFromStream(fs, paused = false, ListFile.FINISHED)
         }
-        //TODO: Check errors
+        reportLoadResult(finishedFileName, res)
     }
 
     private fun writeRecord(rec: DbRecord, w: TagWriter) {
