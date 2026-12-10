@@ -456,6 +456,8 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
 
     /** Back where the user left it (monitor, position, size, maximized), else 800x500 centered. */
     private fun setWindowSizeAndPosition() {
+        // Never narrower than the toolbar's labeled buttons: New/Clear must never clip.
+        minimumSize = Dimension(680.px, 400.px)
         WindowGeometry.restore(this, "main", 800, 500)
     }
 

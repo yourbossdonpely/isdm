@@ -1,10 +1,13 @@
 package isdm.app.ui.components
 
 import com.formdev.flatlaf.FlatClientProperties
+import com.formdev.flatlaf.FlatLaf
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.screens.AboutDialog
 import isdm.app.ui.screens.SettingsWindow
+import isdm.app.utils.AppExit
+import isdm.app.utils.AppLauncher
 import isdm.app.utils.RemixIcon
 import isdm.app.utils.SingleWindows
 import isdm.app.utils.WEBSITE_HELP_URL
@@ -15,6 +18,7 @@ import isdm.app.utils.px
 import isdm.app.utils.scaledSize
 import isdm.app.utils.showMenu
 import isdm.app.utils.shownWindow
+import isdm.core.util.Logger
 import java.awt.Color
 import java.awt.Component
 import java.awt.Dimension
@@ -44,6 +48,7 @@ class AppToolBar(
     private val btnNew: JButton
     private val btnSort: JButton
     private val btnSettings: JButton
+    private val btnTheme: JButton
     private val btnClear: JButton
     private val btnMenu: JButton
     private val btnDelete: JButton
@@ -51,6 +56,7 @@ class AppToolBar(
     private val btnNewGap: Component
     private val btnSortGap: Component
     private val btnSettingsGap: Component
+    private val btnThemeGap: Component
     private val btnClearGap: Component
     private val btnDeleteGap: Component
     private val contextMenu: JPopupMenu
@@ -96,6 +102,18 @@ class AppToolBar(
         this.btnSettingsGap = Box.createRigidArea(scaledSize(12, 0))
         this.btnSettings.addActionListener { showSettings() }
 
+        // Light/dark switch right after Settings: labeled with the mode it switches TO.
+        val darkNow = FlatLaf.isLafDark()
+        val themeKey = if (darkNow) "TOOL_LIGHT" else "TOOL_DARK"
+        this.btnTheme = createToolButton(
+            if (darkNow) RemixIcon.SUN_FILL else RemixIcon.MOON_FILL, {}, themeKey, CategoryStyle.neutralIcon()
+        ).apply {
+            toolTipText = text(themeKey)
+            accessibleContext.accessibleName = text(themeKey)
+            addActionListener { toggleTheme() }
+        }
+        this.btnThemeGap = Box.createRigidArea(scaledSize(12, 0))
+
         this.btnMenu = createToolButton(RemixIcon.MENU_LINE, CategoryStyle.neutralIcon()).apply {
             // Icon-only button: give hover text and screen readers the same name the row buttons carry.
             toolTipText = text("TOOL_MENU")
@@ -114,6 +132,8 @@ class AppToolBar(
             add(btnSortGap)
             add(btnSettings)
             add(btnSettingsGap)
+            add(btnTheme)
+            add(btnThemeGap)
             add(btnDelete)
             add(btnDeleteGap)
             add(Box.createHorizontalGlue())
@@ -136,6 +156,8 @@ class AppToolBar(
         val d2 = Dimension(d.width, d.height + 5.px)
         txtSearch.maximumSize = d2
         txtSearch.preferredSize = d2
+        // The search field gives way first when the window narrows; the labeled buttons never clip.
+        txtSearch.minimumSize = Dimension(80.px, d2.height)
 
         toolbar.apply {
             add(txtSearch)
@@ -270,6 +292,29 @@ class AppToolBar(
         }
     }
 
+    /**
+     * Light/dark toggle: saves the opposite mode as an explicit theme (Settings' theme
+     * choice applies at startup, like the existing restart-needed note) and offers an
+     * immediate restart into it. Declining keeps the saved choice for the next launch.
+     */
+    private fun toggleTheme() {
+        val darkNow = FlatLaf.isLafDark()
+        val config = AppContext.config
+        config.theme = if (darkNow) "light" else "dark"
+        config.save()
+        val targetLabel = text(if (darkNow) "TOOL_LIGHT" else "TOOL_DARK")
+        val window = SwingUtilities.windowForComponent(toolbar)
+        if (!MessageBox.confirm(window, "ISDM", String.format(text("MSG_THEME_SWITCH_RESTART"), targetLabel))) return
+        val cmd = AppLauncher.command()
+        if (cmd == null) {
+            Logger.error("ISDM", "Could not work out how to restart ISDM to switch theme")
+            return
+        }
+        runCatching { ProcessBuilder(cmd).start() }
+            .onSuccess { AppExit.exit() }
+            .onFailure { Logger.error("ISDM", "Could not restart ISDM to switch theme", it) }
+    }
+
     private fun showSettings() {
         SingleWindows.show(SettingsWindow::class) {
             SettingsWindow().apply {
@@ -286,6 +331,8 @@ class AppToolBar(
     fun setMultiSelectView(isMultiSelect: Boolean) {
         btnSettings.isVisible = !isMultiSelect
         btnSettingsGap.isVisible = !isMultiSelect
+        btnTheme.isVisible = !isMultiSelect
+        btnThemeGap.isVisible = !isMultiSelect
 
         btnClear.isVisible = !isMultiSelect
         btnClearGap.isVisible = !isMultiSelect
@@ -305,6 +352,8 @@ class AppToolBar(
             iconTextGap = 10
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
+            // Never shrink below the full label: a narrow window clips the search field first.
+            minimumSize = preferredSize
             addActionListener(callback)
         }
     }
@@ -313,6 +362,7 @@ class AppToolBar(
         return JButton().apply {
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
+            minimumSize = preferredSize
         }
     }
 }

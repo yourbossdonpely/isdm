@@ -205,6 +205,7 @@ LANG_FOLDER_SUB=Files placed in this folder are used instead of the built-in tra
 LANG_FOLDER_OPEN=Open folder
 MSG_THEME=Theme
 MSG_RESTART_NEEDED=Takes effect after ISDM restarts.
+MSG_THEME_SWITCH_RESTART=Switch to %s mode? ISDM needs to restart to apply it.
 THEME_DARK=Dark
 THEME_LIGHT=Light
 THEME_SYSTEM=System
@@ -261,6 +262,8 @@ TOOL_CLEAR=Clear
 TOOL_SETTINGS=Settings
 TOOL_DELETE=Delete
 TOOL_MENU=Menu
+TOOL_LIGHT=Light
+TOOL_DARK=Dark
 
 ERR_NO_REFRESH=Unable to refresh link
 SUCCESS_REFRESH=Refresh link success

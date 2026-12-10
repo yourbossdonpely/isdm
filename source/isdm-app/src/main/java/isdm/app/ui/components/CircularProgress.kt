@@ -34,7 +34,12 @@ class CircularProgress : JComponent() {
             )
         } else if (_value > 0) {
             val sweepAngle = ((_value.toFloat() * 360) / 100).toInt()
-            g2.color = UIManager.getColor("ProgressBar.foreground")
+            val fg = UIManager.getColor("ProgressBar.foreground") ?: Color.ORANGE
+            // The disc itself fills up behind the percentage, inside the dashed ring.
+            g2.color = Color(fg.red, fg.green, fg.blue, 110)
+            val inset = padding + 2.px
+            g2.fillArc(inset, inset, width - 2 * inset, height - 2 * inset, 90, -sweepAngle)
+            g2.color = fg
             g2.stroke = stroke
             g2.drawArc(
                 padding, padding, width - 2 * padding, height - 2 * padding, 90, -sweepAngle
@@ -101,8 +106,9 @@ class CircularProgress : JComponent() {
     var value: Int
         get() = _value
         set(value) {
-            if (value == _value) return
-            _value = value
+            val clamped = value.coerceIn(0, 100)
+            if (clamped == _value) return
+            _value = clamped
             repaint()
         }
 

@@ -23,6 +23,7 @@ import isdm.manager.RecordStatus
 import java.awt.*
 import java.awt.event.ActionListener
 import javax.swing.*
+import kotlin.math.roundToInt
 
 typealias ActionCallBack = (DbRecord) -> Unit
 
@@ -276,6 +277,7 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
             lblTitle.text = ent.fileName
             prg.isVisible = false
             prg.isIndeterminate = false
+            lblProgress.progressFill = -1
             lblProgress.text = TorrentRowText.progressText(ent).orEmpty()
         } else {
             lblInfo.text = TorrentRowText.infoLine(ent) ?: getStatusText(ent)
@@ -285,14 +287,19 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
             // update (not only when true) because rows are recycled between downloads.
             prg.isIndeterminate = ent.status == RecordStatus.DOWNLOADING && ent.size <= 0
             var prgText = text("STAT_DOWNLOADING")
+            // The status words themselves fill up as the download advances; unknown sizes
+            // keep the sweeping thin bar below instead of a fake fill.
+            lblProgress.progressFill = -1
             if (ent.status == RecordStatus.DOWNLOADING) {
                 if (ent.allocating >= 0) {
                     // Filling the part file on a FAT32/exFAT drive before the download splits.
                     prgText = String.format("%s %d%s", text("STAT_ALLOCATING"), ent.allocating, "%")
+                    lblProgress.progressFill = ent.allocating.coerceIn(0, 100)
                 } else if (ent.progress > 0) {
                     prgText = String.format(
                         "%s %d%s", text("STAT_DOWNLOADING"), ent.progress, "%"
                     )
+                    if (ent.size > 0) lblProgress.progressFill = ent.progress.coerceIn(0, 100)
                 }
                 // A torrent getting its file list or checking its files says so.
                 TorrentRowText.progressText(ent)?.let { prgText = it }
@@ -311,6 +318,7 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
                 } else {
                     text("MSG_WAIT")
                 }
+                lblProgress.progressFill = ent.progress.coerceIn(0, 100)
                 prg.isVisible = true
             } else if (ent.status == RecordStatus.ASSEMBLING) {
                 prgText = if (ent.progress > 0) {
@@ -318,9 +326,11 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
                 } else {
                     text("STAT_ASSEMBLING")
                 }
+                lblProgress.progressFill = ent.progress.coerceIn(0, 100)
                 prg.isVisible = true
             } else if (ent.status == RecordStatus.MOVING) {
                 prgText = moveText(ent.movePhase, ent.progress)
+                lblProgress.progressFill = ent.progress.coerceIn(0, 100)
                 prg.isVisible = true
             }
             lblProgress.text = prgText
@@ -372,6 +382,19 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
                 if (pill != null) repaint()
             }
 
+        /**
+         * 0..100: while downloading, the label's own track fills with gold behind the
+         * status words to this percent (the words change color at the fill edge so they
+         * stay readable on both sides). -1 (default) is plain text. A [pill] wins over it.
+         */
+        var progressFill: Int = -1
+            set(value) {
+                val clamped = value.coerceIn(-1, 100)
+                if (field == clamped) return
+                field = clamped
+                repaint()
+            }
+
         var pill: StatusPill? = null
             set(value) {
                 if (field == value) return
@@ -386,8 +409,44 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
                 border = if (value != null) ScaledEmptyBorder(0, 10, 0, 10) else null
             }
 
+        /** Track + gold fill behind the text; the text is drawn twice, clipped at the fill edge. */
+        private fun paintProgressFill(g: Graphics) {
+            val h = minOf(height, 24.px)
+            val y = (height - h) / 2
+            val g2 = g.create() as Graphics2D
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g2.color = AppTheme.progressTrack
+            g2.fillRoundRect(0, y, width, h, h, h)
+            val fillW = (width * progressFill.coerceIn(0, 100) / 100f).roundToInt()
+            if (fillW > 0) {
+                val oldClip = g2.clip
+                g2.clip = java.awt.geom.RoundRectangle2D.Double(0.0, y.toDouble(), width.toDouble(), h.toDouble(), h.toDouble(), h.toDouble())
+                g2.color = AppTheme.goldGlow
+                g2.fillRect(0, y, fillW, h)
+                g2.clip = oldClip
+            }
+            val str = text ?: ""
+            val fm = g2.fontMetrics
+            val lm = fm.getLineMetrics(str, g2)
+            val th = (lm.ascent + lm.descent).toInt()
+            val ty = ((height + th) / 2 - lm.descent).toFloat()
+            g2.color = plainForeground
+            g2.clipRect(fillW, 0, width - fillW, height)
+            g2.drawString(str, 0f, ty)
+            if (fillW > 0) {
+                g2.clipRect(0, 0, fillW, height)
+                g2.color = Color.BLACK
+                g2.drawString(str, 0f, ty)
+            }
+            g2.dispose()
+        }
+
         override fun paintComponent(g: Graphics) {
             val pill = pill
+            if (pill == null && progressFill >= 0) {
+                paintProgressFill(g)
+                return
+            }
             if (pill != null) {
                 val h = minOf(height, 24.px)
                 val g2 = g.create() as Graphics2D
