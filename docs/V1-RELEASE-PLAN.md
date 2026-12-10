@@ -122,7 +122,9 @@ Reliability:
       platform, download counts, log files; no URLs/cookies by construction.)
 - [ ] Server-compatibility test matrix: 200 vs bounded/unbounded 206,
       chunked/no-length, `Content-Range: */total` (416), signed-URL redirects,
-      gzip, pause/resume at chunk boundaries.
+      gzip, pause/resume at chunk boundaries. (Ongoing; added 2026-12-10:
+      bounded-first total, overshoot past chunk bounds, wrong-`Content-Range`
+      refusal, gzip whole-file decompression.)
 - [x] Surface completion verification in the UI; offer repair/retry instead of
       publishing a mismatched file. (Verify button + checksum window already
       existed; the complete window now also says when a checksum is available.)

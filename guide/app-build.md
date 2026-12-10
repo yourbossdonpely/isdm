@@ -554,3 +554,23 @@ looked frozen at 0%.
 - Installed 10.0.0 apps pick this up through the (fixed) latest pointer and their own
   checker; 9.2.4 apps find it via the releases list whenever the API answers.
   Still open user-side: signing accounts, store submissions, smoke pass, announce posts.
+
+## 2026-12-10 — Server matrix: Content-Range validation + gzip handling
+
+- RED first: a 206 claiming `Content-Range` start+1000 downloaded successfully (wrong
+  bytes trusted at the chunk offset); a gzip whole-file answer saved raw compressed
+  bytes (file 113 bytes larger than the source). Mock server gained
+  `rangeStartDelta` and `gzip` plans.
+- Fix: `ContentRange.start/end` parsed and exposed as `HttpResponse.contentRangeStart/End`;
+  `HttpChunkRetriever.connect` refuses a 206 whose start differs from the requested
+  offset, whose end precedes its start, runs past the requested bounded end, or reaches
+  the stated total (`InvalidResponse`). Shorter ends stay allowed (partial-answer retry).
+- Fix: `HttpClientImpl` wraps a 200 `Content-Encoding: gzip` body in `GZIPInputStream`
+  with unknown length (OkHttp skips transparent gzip when the request carries `Range`;
+  206 ranged answers stay raw, as ranges address the encoded bytes).
+- Stale TODO comments resolved: captured-video refresh is the manager's job (comment
+  updated in `CapturedVideoTracker`); the dead `CoreUtils.deriveFileName` stub was
+  removed in favour of `HeaderUtils.getFileName`.
+- GREEN: `ContentRangeTest` 6 + the two new segmented tests; broader HTTP set
+  (`TestHttpSegmentedDownload`, `TestHttpUnknownSize`, `TestHttpDownloadIntegrity`,
+  `TestProgressTracker`) 46/46. Matrix item stays open (ongoing by design).

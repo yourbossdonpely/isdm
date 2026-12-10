@@ -7,6 +7,12 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ### Fixed
 
+- **Ranged answers are validated:** a 206 whose `Content-Range` start/end does
+  not match the requested range (or runs past the stated total) is refused
+  instead of writing the wrong bytes at a chunk's offset.
+- **Gzip answers are decompressed:** a whole-file gzip-encoded answer (which
+  OkHttp would not transparently decode because our requests carry `Range`)
+  now arrives as the decoded file instead of raw compressed bytes.
 - **Update check no longer reports a false "up to date".** When GitHub's API
   refused the check (its unauthenticated rate limit rejects shared IPs for
   hours), the checker now falls back to the latest-release redirect and
