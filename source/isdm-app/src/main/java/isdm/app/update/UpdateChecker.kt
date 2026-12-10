@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import isdm.app.AppContext
 import isdm.core.network.http.impl.HttpClientImpl
 import isdm.core.util.Logger
@@ -64,6 +65,16 @@ data class UpdateInfo(
 
 object UpdateChecker {
 
+    /**
+     * The three honest outcomes of a check. Conflating "could not ask" with "nothing newer"
+     * is how a rate-limited machine was told it was up to date while a release sat published.
+     */
+    sealed interface CheckOutcome {
+        data class Found(val info: UpdateInfo) : CheckOutcome
+        data class UpToDate(val currentVersion: String) : CheckOutcome
+        data class Failed(val reason: String) : CheckOutcome
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Loads the bundled [AppVersionConfig], or null if it is missing/invalid. */
@@ -88,10 +99,15 @@ object UpdateChecker {
      * background thread; marshal to the EDT in the UI layer.
      */
     fun checkForUpdate(callback: (UpdateInfo?) -> Unit) {
+        checkForUpdateDetailed { outcome -> callback((outcome as? CheckOutcome.Found)?.info) }
+    }
+
+    /** Like [checkForUpdate] but keeps failure distinct from up-to-date (the manual menu check). */
+    fun checkForUpdateDetailed(callback: (CheckOutcome) -> Unit) {
         Thread {
             callback(runCatching { check() }.getOrElse {
                 Logger.error("UPDATE", "Update check failed", it)
-                null
+                CheckOutcome.Failed("the update check failed (${it.message ?: "unknown error"})")
             })
         }.apply {
             isDaemon = true
@@ -99,42 +115,160 @@ object UpdateChecker {
         }.start()
     }
 
-    private fun check(): UpdateInfo? {
-        val config = loadConfig() ?: return null
+    private fun check(): CheckOutcome {
+        val config = loadConfig()
+            ?: return CheckOutcome.Failed("the bundled update configuration is missing")
         return checkWithConfig(config)
     }
 
     /**
-     * [check] against an explicit [config] and [fetch]; the seam the tests drive with a stub
-     * fetcher instead of the network.
+     * [check] against an explicit [config] and [fetch]; the seam the tests drive with stub
+     * fetchers instead of the network. When the GitHub API refuses (its unauthenticated
+     * rate limit answers 403 from shared IPs all day), [fetchLatestTag] falls back to the
+     * non-API `/releases/latest` redirect for its tag and the standard asset names are
+     * synthesized — a rate-limited machine still finds its update.
      */
     internal fun checkWithConfig(
         config: AppVersionConfig,
         fetch: (String) -> String? = { fetchReleases(it) },
-    ): UpdateInfo? {
-        val body = fetch(config.updateCheckUrl) ?: return null
-        val latest = newestRelease(body) ?: return null
-        return if (compareVersions(latest.version, config.currentVersion) > 0) {
-            Logger.info("UPDATE", "Newer version available: ${latest.version}" +
-                    "${if (latest.isPreRelease) " (pre-release)" else ""} (current ${config.currentVersion})")
-            val asset = UpdateInstaller.selectAsset(latest.assets.map { it.name to it.browser_download_url })
-            if (asset == null) {
-                Logger.info("UPDATE", "No installable asset for this machine; update opens the download page")
+        fetchLatestTag: (AppVersionConfig) -> String? = { fetchLatestTagFromGitHub(it) },
+        probeText: (String) -> String? = { fetchTextUrl(it) },
+    ): CheckOutcome {
+        val body = fetch(config.updateCheckUrl)
+        if (body != null) {
+            // The API answered: only its failure (transport, HTTP error, rate limit) falls back.
+            val latest = newestRelease(body) ?: return CheckOutcome.UpToDate(config.currentVersion)
+            return if (compareVersions(latest.version, config.currentVersion) > 0) {
+                Logger.info("UPDATE", "Newer version available: ${latest.version}" +
+                        "${if (latest.isPreRelease) " (pre-release)" else ""} (current ${config.currentVersion})")
+                CheckOutcome.Found(foundInfo(config, latest.version, latest.isPreRelease, latest.assets))
+            } else {
+                Logger.info("UPDATE", "Already up to date (current ${config.currentVersion}, latest ${latest.version})")
+                CheckOutcome.UpToDate(config.currentVersion)
             }
-            val checksumsUrl = latest.assets.firstOrNull {
-                it.name.equals("SHA256SUMS.txt", ignoreCase = true) && it.browser_download_url.isNotBlank()
-            }?.browser_download_url
-            UpdateInfo(
-                latestVersion = latest.version.trim().removePrefix("v").removePrefix("V"),
-                downloadUrl = config.downloadUrl,
-                isPreRelease = latest.isPreRelease,
-                assetName = asset?.first,
-                assetUrl = asset?.second,
-                checksumsUrl = checksumsUrl
+        } else {
+            Logger.info("UPDATE", "Update check via the GitHub API failed; trying the latest-release fallback")
+        }
+
+        val tag = fetchLatestTag(config)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return CheckOutcome.Failed("could not reach the update server (network error or GitHub rate limit)")
+        return if (compareVersions(tag, config.currentVersion) > 0) {
+            Logger.info("UPDATE", "Newer version via fallback: $tag (current ${config.currentVersion})")
+            val base = githubRepoBase(config.updateCheckUrl) ?: return CheckOutcome.Failed("could not work out the download location")
+            val assets = synthesizedAssets(tag, base)
+            val dir = "$base/releases/download/$tag"
+            val checksumsUrl = "$dir/SHA256SUMS.txt".takeIf { probeText(it) != null }
+            CheckOutcome.Found(
+                foundInfo(
+                    config, tag, splitVersion(tag).second.isNotEmpty(), assets,
+                    checksumsUrlOverride = checksumsUrl, useOverrideChecksums = true,
+                )
             )
         } else {
-            Logger.info("UPDATE", "Already up to date (current ${config.currentVersion}, latest ${latest.version})")
+            Logger.info("UPDATE", "Already up to date via fallback (current ${config.currentVersion}, latest $tag)")
+            CheckOutcome.UpToDate(config.currentVersion)
+        }
+    }
+
+    private fun foundInfo(
+        config: AppVersionConfig,
+        versionTag: String,
+        isPreRelease: Boolean,
+        assets: List<GithubAsset>,
+        checksumsUrlOverride: String? = null,
+        useOverrideChecksums: Boolean = false,
+    ): UpdateInfo {
+        val asset = UpdateInstaller.selectAsset(assets.map { it.name to it.browser_download_url })
+        if (asset == null) {
+            Logger.info("UPDATE", "No installable asset for this machine; update opens the download page")
+        }
+        val checksumsUrl = if (useOverrideChecksums) checksumsUrlOverride else assets.firstOrNull {
+            it.name.equals("SHA256SUMS.txt", ignoreCase = true) && it.browser_download_url.isNotBlank()
+        }?.browser_download_url
+        return UpdateInfo(
+            latestVersion = versionTag.trim().removePrefix("v").removePrefix("V"),
+            downloadUrl = config.downloadUrl,
+            isPreRelease = isPreRelease,
+            assetName = asset?.first,
+            assetUrl = asset?.second,
+            checksumsUrl = checksumsUrl,
+        )
+    }
+
+    /** The standard asset names a release of [tag] carries, under its download directory. */
+    internal fun synthesizedAssets(tag: String, repoBase: String): List<GithubAsset> {
+        val version = tag.trim().removePrefix("v").removePrefix("V")
+        val dir = "$repoBase/releases/download/$tag"
+        return listOf(
+            "ISDM-$version.msi", "ISDM-$version.exe",
+            "isdm-app-$version-arm64.dmg", "isdm-app-$version-x64.dmg",
+            "ISDM-$version.amd64.deb", "ISDM-$version.x86_64.rpm",
+            "ISDM-$version-arch-x64.pkg.tar.zst",
+            "ISDM-$version-linux-x64.tar.gz", "ISDM-$version-linux-x64.flatpak",
+        ).map { GithubAsset(it, "$dir/$it", 0) }
+    }
+
+    /** `https://github.com/<owner>/<repo>` from an api.github.com releases URL (or a github.com one). */
+    internal fun githubRepoBase(updateCheckUrl: String): String? {
+        val url = updateCheckUrl.toHttpUrlOrNull() ?: return null
+        val segments = url.pathSegments
+        val reposAt = segments.indexOf("repos")
+        return when {
+            reposAt >= 0 && reposAt + 2 < segments.size ->
+                "https://github.com/${segments[reposAt + 1]}/${segments[reposAt + 2]}"
+            url.host == "github.com" && segments.size >= 2 ->
+                "https://github.com/${segments[0]}/${segments[1]}"
+            else -> null
+        }
+    }
+
+    /**
+     * The latest release tag from the plain web redirect (`/releases/latest` → `/releases/tag/<tag>`),
+     * which is not subject to the API's unauthenticated rate limit.
+     */
+    private fun fetchLatestTagFromGitHub(config: AppVersionConfig): String? {
+        val base = githubRepoBase(config.updateCheckUrl) ?: return null
+        val clientConfig = AppContext.config
+        val client = HttpClientImpl(
+            1, clientConfig.toProxy(), readTimeoutSeconds = 10,
+            proxyUser = clientConfig.proxyUser, proxyPassword = clientConfig.proxyPass,
+        )
+        return try {
+            client.getResponse("$base/releases/latest", mapOf("User-Agent" to listOf("ISDM-Update-Checker")), null, null)
+                .getOrThrow().use { response ->
+                    if (response.statusCode !in 200..299) {
+                        Logger.info("UPDATE", "Latest-release fallback HTTP ${response.statusCode}")
+                        null
+                    } else {
+                        response.finalUrl?.substringAfter("/tag/")?.substringBefore('/')?.substringBefore('?')
+                            ?.takeIf { it.isNotBlank() }
+                    }
+                }
+        } catch (e: Exception) {
+            Logger.error("UPDATE", "Latest-release fallback failed", e)
             null
+        } finally {
+            client.close()
+        }
+    }
+
+    private fun fetchTextUrl(url: String): String? {
+        val config = AppContext.config
+        val client = HttpClientImpl(
+            1, config.toProxy(), readTimeoutSeconds = 10,
+            proxyUser = config.proxyUser, proxyPassword = config.proxyPass,
+        )
+        return try {
+            client.getResponse(url, mapOf("User-Agent" to listOf("ISDM-Update-Checker")), null, null)
+                .getOrThrow().use { response ->
+                    if (response.statusCode !in 200..299) null
+                    else response.inputStream.readBytes().decodeToString()
+                }
+        } catch (e: Exception) {
+            Logger.info("UPDATE", "Update text fetch failed for $url: ${e.message}")
+            null
+        } finally {
+            client.close()
         }
     }
 
