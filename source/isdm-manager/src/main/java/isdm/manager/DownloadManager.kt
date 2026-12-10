@@ -282,7 +282,9 @@ class DownloadManager(
                 synchronized(store) {
                     store.getById(event.id)?.let {
                         it.downloaded = event.downloaded
-                        it.progress = event.progress
+                        // Defense in depth: the engine clamps too, but a record must never
+                        // hold or display a percentage outside 0..100.
+                        it.progress = event.progress.coerceIn(0, 100)
                         it.speed = event.speed
                         it.eta = event.eta
                         it.torrent = event.torrent
@@ -296,7 +298,7 @@ class DownloadManager(
                 }
                 ui.downloadUpdated(event.id)
                 ui.progress(
-                    event.id, fileName, event.downloaded, size, event.speed, event.eta, event.progress,
+                    event.id, fileName, event.downloaded, size, event.speed, event.eta, event.progress.coerceIn(0, 100),
                     event.segments, event.slots,
                     if (event.filesTotal > 0) BatchFileCounts(event.filesDone, event.failedFiles, event.filesTotal) else null
                 )
@@ -329,7 +331,7 @@ class DownloadManager(
                 synchronized(store) {
                     store.getById(event.id)?.let { e ->
                         e.status = RecordStatus.ASSEMBLING
-                        e.progress = event.progress
+                        e.progress = event.progress.coerceIn(0, 100)
                         e.speed = 0.0f
                         e.eta = 0
                         downloaded = e.downloaded
@@ -339,7 +341,7 @@ class DownloadManager(
                 }
                 ui.downloadUpdated(event.id)
                 ui.progress(
-                    event.id, fileName, downloaded, size, 0.0f, 0, event.progress, listOf()
+                    event.id, fileName, downloaded, size, 0.0f, 0, event.progress.coerceIn(0, 100), listOf()
                 )
             }
         }
@@ -1585,7 +1587,7 @@ class DownloadManager(
                 store.getById(id)?.let {
                     it.status = if (result == ChangeFolderResult.DONE) RecordStatus.PAUSED else previous
                     it.movePhase = null
-                    it.progress = if (it.size > 0) (it.downloaded * 100 / it.size).toInt() else 0
+                    it.progress = if (it.size > 0) (it.downloaded * 100 / it.size).toInt().coerceIn(0, 100) else 0
                     store.update(it)
                 }
             }

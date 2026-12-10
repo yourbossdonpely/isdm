@@ -125,7 +125,7 @@ class ProgressTracker(val singleFile: Boolean) {
             this.lastProgressUpdatedAt = ticks
             this.lastDownloadedBytes = this.totalDownloadedBytes
             this.downloadSpeed = instanceSpeedBounded.toFloat()
-            val percent = prg() ?: return
+            val percent = (prg() ?: return).coerceIn(0f, 100f)
             this.progress = percent.toInt()
             val remaining = remainingBytes()
             if (remaining != null) {

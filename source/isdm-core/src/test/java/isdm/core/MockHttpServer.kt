@@ -60,6 +60,10 @@ data class ConnPlan(
     val stallWhen: (() -> Boolean)? = null,
     /** Serve this version of the file instead of the endpoint's, e.g. one that changed on the server. */
     val version: Version? = null,
+    /** Cap this response body at this many bytes (still a well-formed shorter 206 part). */
+    val capResponseBytes: Long = -1,
+    /** Append this many junk bytes after the body (only meaningful chunked/no-length). */
+    val overshootBytes: Int = 0,
 )
 
 /**
@@ -255,7 +259,9 @@ class MockHttpServer {
             val current = ifRange == null || ifRange == etag || ifRange == lastModified
             val useRange = ep.resumeSupported && !plan.ignoreRange && hasRange && current
             val rStart = if (useRange) start else 0L
-            val rEnd = if (useRange) end else total - 1
+            val requestedEnd = if (useRange) end else total - 1
+            val length0 = requestedEnd - rStart + 1
+            val rEnd = if (plan.capResponseBytes in 0 until length0) rStart + plan.capResponseBytes - 1 else requestedEnd
             val length = rEnd - rStart + 1
             if (etag != null) ex.responseHeaders.add("ETag", etag)
             if (lastModified != null) ex.responseHeaders.add("Last-Modified", lastModified)
@@ -323,6 +329,14 @@ class MockHttpServer {
                 pos += n
                 sent += n
                 if (plan.throttleSleepMs > 0) sleepChecking(ep, plan.throttleSleepMs)
+            }
+            if (plan.overshootBytes > 0) {
+                try {
+                    os.write(ByteArray(plan.overshootBytes) { 0x5A })
+                    os.flush()
+                } catch (e: IOException) {
+                    // client went away
+                }
             }
             try {
                 os.close()

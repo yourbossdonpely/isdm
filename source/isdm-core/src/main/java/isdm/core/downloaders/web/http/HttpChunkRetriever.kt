@@ -290,8 +290,12 @@ class HttpChunkRetriever(
             }
 
             CopyResult.Retry -> {
-                if (res.contentLength == null) {
-                    // No point in retry if content length is absent as download is most likely resume is not supported
+                // A retry re-requests from this chunk's next byte, which needs range support:
+                // a 206, a known total, or a known chunk length. Without any of those (a
+                // chunked 200 stream) a retry could only restart the file, so it is unsupported.
+                val canResume = res.contentLength != null || res.statusCode == 206 || context.totalSize != null ||
+                    (context.chunks[id]?.length?.get() ?: 0L) > 0L
+                if (!canResume) {
                     chunkFailed(DownloadError.ResumeNotSupported)
                     false
                 } else {
@@ -390,6 +394,16 @@ class HttpChunkRetriever(
                         Logger.info("ISDM", "Error reading data for chunk  $id")
                         return CopyResult.Retry
                     }
+                    // A clean end of this response before the chunk is whole (a server may
+                    // answer an unbounded request with one bounded part): the rest is still
+                    // fetchable by range, so retry from the next byte instead of failing.
+                    val incomplete = context.chunks[id]?.let {
+                        it.length.get() > 0 && it.downloaded.get() < it.length.get()
+                    } ?: false
+                    if (incomplete) {
+                        Logger.info("ISDM", "Response ended before chunk $id was complete; retrying the rest")
+                        return CopyResult.Retry
+                    }
                     Logger.info("ISDM", "Unexpected EOF   $id")
                     return CopyResult.Eof
                 }
@@ -453,9 +467,29 @@ class HttpChunkRetriever(
                     Logger.info("ISDM", "Download cancelled $id")
                     return CopyResult.Cancel
                 }
+                // When this chunk's length is known, never read past it: a chunked answer
+                // carries no length of its own, and bytes past the bound belong to no chunk
+                // (counting them is what pushed progress over 100%). Reads stay within
+                // FILL_BYTES for the same split-safety reason as copyDataWithLength.
+                var remaining: Long? = null
+                context.read {
+                    val chunk = context.chunks[id] ?: return CopyResult.Cancel
+                    val len = chunk.length.get()
+                    remaining = if (len > 0) len - chunk.downloaded.get() else null
+                }
+                if (remaining == 0L) {
+                    Logger.info("ISDM", "Chunk $id reached its expected length")
+                    return CopyResult.Done
+                }
+                if (remaining != null && remaining < 0L) {
+                    Logger.info("ISDM", "Chunk $id downloaded past its expected length")
+                    return CopyResult.Eof
+                }
+                val rem = remaining
+                val toRead = if (rem != null) min(rem, FILL_BYTES.toLong()).toInt() else buf.size
                 val read: Int
                 try {
-                    read = response.inputStream.read(buf, 0, buf.size)
+                    read = response.inputStream.read(buf, 0, toRead)
                 } catch (ioError: IOException) {
                     Logger.info("ISDM", "Error reading data for chunk  $id")
                     return CopyResult.Retry
@@ -465,6 +499,15 @@ class HttpChunkRetriever(
                     return CopyResult.Cancel
                 }
                 if (read == -1) {
+                    // EOF ends an unknown-size stream; with a known length a short EOF is a
+                    // truncated answer, and the rest can still be fetched by range.
+                    val incomplete = context.chunks[id]?.let {
+                        it.length.get() > 0 && it.downloaded.get() < it.length.get()
+                    } ?: false
+                    if (incomplete) {
+                        Logger.info("ISDM", "Response ended before chunk $id was complete; retrying the rest")
+                        return CopyResult.Retry
+                    }
                     Logger.info("ISDM", "EOF reached $id")
                     return CopyResult.Done
                 }
@@ -479,8 +522,11 @@ class HttpChunkRetriever(
                 }
 
                 context.write {
-                    val d = context.chunks[id]?.downloaded?.get() ?: return CopyResult.Cancel
-                    context.chunks[id]?.downloaded?.set(d + read)
+                    val chunk = context.chunks[id] ?: return CopyResult.Cancel
+                    if (chunk.status.get().let { it == ChunkStatus.Finished || it == ChunkStatus.Cancelled }) {
+                        return CopyResult.Cancel
+                    }
+                    chunk.downloaded.addAndGet(read.toLong())
                 }
 
                 controller.updateBytesDownloaded(id, read.toLong())

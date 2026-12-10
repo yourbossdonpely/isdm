@@ -132,7 +132,7 @@ private fun HttpTaskContext.piecesMakeUpFile(): Boolean {
     if (partFile.length() != size) return false
     var next = 0L
     for (chunk in chunks.values.sortedBy { it.offset }) {
-        if (chunk.offset != next || chunk.downloaded.get() < chunk.length.get()) return false
+        if (chunk.offset != next || chunk.downloaded.get() != chunk.length.get()) return false
         next += chunk.length.get()
     }
     return next == size
@@ -506,9 +506,11 @@ class HttpDownloaderTask : ChunkController {
             // [context.init] is saved with the state, so a resumed download already has it set while
             // this session has reported nothing yet: the one-time setup and the report are separate.
             val first = !context.init.get()
-            // A server without Content-Length (chunked, or an endpoint that only sizes a file when
-            // asked for a range) still states the whole size in Content-Range: take it when given.
-            val total = data.contentLength ?: data.contentRangeTotal
+            // Content-Range states the whole file and wins: on a 206, Content-Length is only
+            // this part's length (a bounded answer to an unbounded request is still a part).
+            // Without a Content-Range, Content-Length is the whole file (200) or the suffix
+            // from byte 0 (the first request), which is the same thing here.
+            val total = data.contentRangeTotal ?: data.contentLength
             if (first) {
                 context.totalSize = total
                 total?.let {
