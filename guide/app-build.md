@@ -7,8 +7,8 @@
 > in `README.md` ("Build log" section) which points here.
 
 Desktop scope: **Windows, macOS, Linux only** (mobile removed).
-Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `9.2.4`).
-Latest release tag: `v9.2.4-isdm` (published on GitHub; earlier: `v9.2.3-isdm`, `v9.2.2-isdm`,
+Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `10.0.0`).
+Latest release tag: `v10.0.0-isdm` (published on GitHub; earlier: `v9.2.4-isdm`, `v9.2.3-isdm`, `v9.2.2-isdm`,
 `v9.2.1-isdm`, `v9.2.0-isdm`, `v0.4.0-isdm`, `v0.3.0-isdm`, `v0.2.0-isdm`, `v0.1.0-isdm`).
 Session handoff (state, decisions, and pending work from the 2026-12-10 investigation):
 [`docs/HANDOFF-2026-12-10.md`](../docs/HANDOFF-2026-12-10.md).
@@ -458,3 +458,26 @@ looked frozen at 0%.
 - Docs: `CHANGELOG.md` Unreleased Fixed entries added and the over-100% known issue
   removed; to-do items ticked in `docs/V1-RELEASE-PLAN.md` and
   `docs/HANDOFF-2026-12-10.md`. No version bump, tag, or release (per standing instruction).
+
+## 2026-12-10 — Backlog improvements batch 2 (preflight, diagnostics, refresh-at-start)
+
+- Verified already built, no new code: batch "Retry failed items only"
+  (`DownloadManager.retryFailedFiles` + row menu + `DownloadManagerBatchTest`);
+  checksum Verify button/window on completion. Filename TODOs verified deliberate
+  (`TestMimeTypes`: kept name's extension never replaced; attachment names already
+  handled by `HeaderUtils.getFileName`) — manager TODO comment replaced with the contract.
+  Smoothness audited: progress events arrive ~1 s/download by design, no EDT hotspot
+  beyond one record lookup per update — no cadence change.
+- New, test-first where testable:
+  - Zero-byte link refresh: a source-linked download refused at 0 bytes
+    (`InvalidResponse`) now refreshes from its source link once (claim-guarded)
+    instead of failing. RED: `LinkExpired` never fired, status stayed ERROR.
+    `DownloadManagerRefreshLinkTest.linkExpiredBeforeFirstByteIsRefreshedFromSourceLink` GREEN.
+  - Diagnostics builder (`Diagnostics`) + Settings > Advanced "Copy diagnostics";
+    `DiagnosticsTest` asserts version/counts/logs present and no URL/cookie content.
+  - New-download preflight: one-byte range probe (off-EDT, focus-lost/show) showing
+    size + resume support; probed size feeds the free-space check.
+  - ffmpeg preflight in the video dialog; checksum-available note on completion.
+- Verification: targeted Diagnostics+RefreshLink+I18N+LanguageFiles 22/22; full suite
+  1,364 run, 0 failures (core 793, capture 75, manager 44, app 452; 210 skipped).
+- Release: major bump 9.2.4 → **10.0.0**, tag `v10.0.0-isdm` (see next entry).

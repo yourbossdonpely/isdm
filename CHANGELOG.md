@@ -3,7 +3,22 @@
 All notable changes to ISDM (Internet Supreme Download Manager by Don PELY).
 Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
-## [Unreleased]
+## [v10.0.0-isdm] - 2026-12-10 — 10.0.0
+
+### Added
+
+- **New-download preflight:** the HTTP dialog probes the server with a one-byte
+  range request and shows the size (when stated) and whether resume is
+  supported; a probed size also feeds the destination free-space check.
+- **Copy diagnostics** (Settings > Advanced): a version/platform/download-count
+  summary for bug reports — no URLs, cookies or headers by construction.
+- **Expired-link refresh at zero progress:** a captured link that expired
+  before the first byte now refreshes from its source link and starts, instead
+  of failing immediately.
+- **ffmpeg preflight:** the video dialog now stops with guidance when ffmpeg
+  muxing is on but the configured executable is missing, instead of failing
+  after the download.
+- The download-complete window now says when a checksum is available to verify.
 
 ### Fixed
 

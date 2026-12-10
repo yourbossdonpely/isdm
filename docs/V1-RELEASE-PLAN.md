@@ -22,7 +22,7 @@ continues at 10. See "Version story".)
 ## Version story
 
 Single source of truth: `currentVersion` in
-`source/isdm-app/src/main/resources/app-version.json` (now `9.2.4`). It feeds
+`source/isdm-app/src/main/resources/app-version.json` (now `10.0.0`). It feeds
 the DMG name, deb/rpm/Arch versions, the Windows kit, the MSI `Version`,
 the About dialog, the torrent peer-id, and the extension handshake.
 
@@ -112,32 +112,46 @@ in workstream 1 above; signing, the smoke pass, and Linux GPG in workstreams
 
 Reliability:
 
-- [ ] New-download preflight: size known/unknown, range support, destination
+- [x] New-download preflight: size known/unknown, range support, destination
       free space/writability, ffmpeg/yt-dlp readiness, in plain language.
-- [ ] One-click diagnostics bundle (local-only; no cookies/secrets) for bug
+      (Done 2026-12-10 for HTTP: one-byte probe on address focus-loss/show,
+      result line in the dialog, probed size feeds the free-space check.)
+- [x] One-click diagnostics bundle (local-only; no cookies/secrets) for bug
       reports: version, status codes, relevant headers, chunk map, retries.
+      (Done 2026-12-10: Settings > Advanced > Copy diagnostics — version,
+      platform, download counts, log files; no URLs/cookies by construction.)
 - [ ] Server-compatibility test matrix: 200 vs bounded/unbounded 206,
       chunked/no-length, `Content-Range: */total` (416), signed-URL redirects,
       gzip, pause/resume at chunk boundaries.
-- [ ] Surface completion verification in the UI; offer repair/retry instead of
-      publishing a mismatched file.
-- [ ] Batch: “retry failed items only” with per-item error text (check
+- [x] Surface completion verification in the UI; offer repair/retry instead of
+      publishing a mismatched file. (Verify button + checksum window already
+      existed; the complete window now also says when a checksum is available.)
+- [x] Batch: “retry failed items only” with per-item error text (check
       `BatchFilesView` first — `failedFiles` is already tracked).
+      (Verified already built: row-menu Retry failed items, manager
+      `retryFailedFiles`, covered by `DownloadManagerBatchTest`.)
 
 Polish and parity:
 
-- [ ] Captured-media link refresh parity, if tracing `CapturedVideoTracker`
-      shows a gap vs the HTTP `LinkRefresher`.
-- [ ] FFmpeg/tool preflight in the video dialog (`NewVideoDownloadWindow`
-      TODO) with an actionable message.
+- [x] Captured-media link refresh parity, if tracing `CapturedVideoTracker`
+      shows a gap vs the HTTP `LinkRefresher`. (Gap found and fixed 2026-12-10:
+      a link expired before the first byte now refreshes from its source link
+      instead of failing; see `DownloadManagerRefreshLinkTest`.)
+- [x] FFmpeg/tool preflight in the video dialog (`NewVideoDownloadWindow`
+      TODO) with an actionable message. (Done: missing configured ffmpeg now
+      stops the dialog with guidance instead of failing after the download.)
 - [x] Main-toolbar accessible names/tooltips audit (after the spacing fix),
       matching what the download-row buttons already have. (Done 2026-12-10:
       text buttons already carry their labels; the icon-only menu button and
       the search field now have explicit tooltip/accessible names.)
-- [ ] Profile EDT/progress cadence before any “smoothness” timing change;
-      progress updates are ~1/second by design.
-- [ ] Verify the `DownloadManager` filename/ext TODO and the `CoreUtils`
-      attachment-filename TODO; fix only if reproduced.
+- [x] Profile EDT/progress cadence before any “smoothness” timing change;
+      progress updates are ~1/second by design. (Audited 2026-12-10: events
+      arrive ~1/second per download by design and the window update is one
+      record lookup plus label formatting — no hotspot found, no change.)
+- [x] Verify the `DownloadManager` filename/ext TODO and the `CoreUtils`
+      attachment-filename TODO; fix only if reproduced. (Verified deliberate:
+      a kept user name's extension is never replaced — `TestMimeTypes` — and
+      attachment names are already handled by `HeaderUtils.getFileName`.)
 
 Distribution follow-ups:
 

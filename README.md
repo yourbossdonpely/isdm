@@ -14,8 +14,9 @@
   <img src="https://img.shields.io/badge/UI-gold%20%2B%20black-black?style=flat-square" alt="Gold UI"/>
 </p>
 
-> **Status:** v9.2.4 published — gold UI shipped in Windows, macOS, and Linux installers
-> (v9.2.4 binaries match v9.2.3; see `CHANGELOG.md`).
+> **Status:** v10.0.0 published — progress-over-100% fixed, toolbar spacing and
+> accessibility pass, download preflight and diagnostics added (see `CHANGELOG.md`).
+> Installers remain unsigned for now (see `docs/SIGNING.md`).
 > Desktop only (Windows / macOS / Linux); mobile was removed from scope.
 > Next: `v10.0.0` stable with signed installers ([plan](docs/V1-RELEASE-PLAN.md),
 > [signing steps](docs/SIGNING.md)).
@@ -111,7 +112,7 @@ Read that file first before touching any build/packaging work, and append to it 
 
 ## Releases
 
-Latest `v9.2.4-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v9.2.4-isdm
+Latest `v10.0.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.0.0-isdm
 (Full set: Windows `.msi`, macOS `.dmg` for Apple Silicon and Intel — both built by CI,
 Linux `.deb` / `.rpm` / Arch / `.tar.gz` / `.flatpak`, `SHA256SUMS.txt`, Chrome + Firefox
 extension zips. The portable `isdm-app.jar` is also attached: it is an *advanced* option

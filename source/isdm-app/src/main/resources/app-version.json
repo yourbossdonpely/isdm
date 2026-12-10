@@ -1,5 +1,5 @@
 {
-  "currentVersion": "9.2.4",
+  "currentVersion": "10.0.0",
   "updateCheckUrl": "https://api.github.com/repos/yourbossdonpely/ISDM/releases?per_page=20",
   "downloadUrl": "https://github.com/yourbossdonpely/ISDM/releases"
 }
