@@ -1,24 +1,25 @@
 <p align="center">
-  <img src="branding/isdm-gold-icon.jpg" height="120" alt="ISDM gold download icon"/>
+  <img src="branding/isdm-gold-icon.png" height="140" alt="ISDM logo — gold down-arrow"/>
 </p>
 
 <h1 align="center">Internet Supreme Download Manager by Don PELY (ISDM)</h1>
 
 <p align="center">
-  <b>Fast, resumable downloads with a premium gold + black UI — free and open-source forever.</b>
+  <b>Fast, resumable downloads in a frosted-glass macOS-style UI — free and open-source forever.</b>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-gold?style=flat-square" alt="Platforms"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"/>
-  <img src="https://img.shields.io/badge/UI-gold%20%2B%20black-black?style=flat-square" alt="Gold UI"/>
+  <img src="https://img.shields.io/badge/UI-frosted%20glass-1D1D1F?style=flat-square" alt="Frosted glass UI"/>
 </p>
 
-> **Status:** v10.1.0 published — frosted-glass redesign, progress fills behind
-> the status words, and a Light/Dark toggle in the top bar.
+> **Status:** v10.2.0 published — frameless frosted-glass windows with macOS
+> traffic lights on every screen, instant light/dark switching (no restart),
+> progress fills behind the status words, and toolbar labels that never clip.
 > Installers remain unsigned for now (see `docs/SIGNING.md`).
 > Desktop only (Windows / macOS / Linux); mobile was removed from scope.
-> Next: `v10.0.0` stable with signed installers ([plan](docs/V1-RELEASE-PLAN.md),
+> Next: signed installers ([plan](docs/V1-RELEASE-PLAN.md),
 > [signing steps](docs/SIGNING.md)).
 
 ## What is ISDM?
@@ -29,13 +30,35 @@ ISDM is a desktop download manager for **Windows, macOS, and Linux**:
 - Video grabber: HLS / DASH to MP4, torrents / magnet links, batch + bulk social downloads
 - Browser integration (Chrome / Firefox / Edge / Brave) over local-only `127.0.0.1`
 - Scheduler, queues, categories, checksum verify, antivirus hook, proxy + auth
-- **New premium UI:** gold-shine light theme + black-gold dark theme, multicolor category/file-type icons, gold selection highlight, gold download popups
+- **Frosted-glass UI:** frameless translucent windows with macOS traffic-light title bars (close/minimize/zoom), pill toolbar with a Light/Dark toggle that applies instantly, progress filling behind the status words, and a clearly highlighted selected row — in light and dark glass themes
 - System Monitor: processes, memory, and performance pages, each with its own accent colors
 - Insights dashboard: lifetime totals, speed charts, biggest files, category breakdowns, failed count, CSV export
 - In-app updates: new releases download and install inside the app, no GitHub trip needed
 - Self-updating Video download: yt-dlp is kept current in the background (once a day)
 
 GPL does not mean "no one can sell it" — it means anyone who distributes it must also share source under the same license. That keeps ISDM free and open forever.
+
+## Screenshots
+
+The download list in light glass — frameless window, traffic lights top-left, wide pill toolbar:
+
+![ISDM download list, light theme](docs/screenshots/main-light.png)
+
+The same window in dark glass:
+
+![ISDM download list, dark theme](docs/screenshots/main-dark.png)
+
+Settings — every window carries the same traffic-light glass title bar:
+
+![ISDM Settings](docs/screenshots/settings.png)
+
+New download — address, file name, destination, segments:
+
+![ISDM New download dialog](docs/screenshots/new-download.png)
+
+Insights — lifetime totals, live speed, last-14-days bars, category donut, biggest files:
+
+![ISDM Insights dashboard](docs/screenshots/insights.png)
 
 ## Icon
 
@@ -75,16 +98,16 @@ isdm/
 | [`docs/STORE-SUBMISSION.md`](docs/STORE-SUBMISSION.md) | browser-store click-list |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) | how to help, how to report |
 
-## Gold UI plan
+## Glass UI
 
-Full spec: [`docs/GOLD-UI-PLAN.md`](docs/GOLD-UI-PLAN.md)
-
-- Light: warm champagne gold surfaces, black text, gold selection `#D4A017` glow
-- Dark: rich black `#0E0D0B`, gold accents, shining gradient headers
-- Multicolor file-type tiles: zip, video, audio, docs, programs each get own color on gold base
-- Download dialog + progress + complete windows all gold/black, no dull grays
-
-Theme data lives in FlatLaf properties — see `branding/isdm-gold-light.properties` and `branding/isdm-gold-dark.properties` (drop-in for `source/isdm-app/src/main/resources/isdm/app/themes/`).
+The UI follows the vendored design system in [`docs/theme-design/`](docs/theme-design/DESIGN-SYSTEM.md)
+(NetMonitor's macOS frosted-glass tokens): frameless translucent windows with 24px corners,
+82%-opacity panel material, white cards, blue `#0A84FF` as the down/primary color, pill controls,
+and traffic-light title bars. The gold survives as the brand icon and legacy theme specs in
+`branding/`; the shipped themes live in
+`source/isdm-app/src/main/resources/isdm/app/themes/FlatMacLightLaf.properties` and
+`FlatMacDarkLaf.properties`. Theme switching is instant (toolbar pill or Settings); screenshots
+above are real captures of this build (sources in `docs/screenshots/`).
 
 ## Build from source
 
@@ -130,7 +153,7 @@ Read that file first before touching any build/packaging work, and append to it 
 
 ## Releases
 
-Latest `v10.1.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.1.0-isdm
+Latest `v10.2.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.2.0-isdm
 (Full set: Windows `.msi`, macOS `.dmg` for Apple Silicon and Intel — both built by CI,
 Linux `.deb` / `.rpm` / Arch / `.tar.gz` / `.flatpak`, `SHA256SUMS.txt`, Chrome + Firefox
 extension zips. The portable `isdm-app.jar` is also attached: it is an *advanced* option
@@ -140,7 +163,7 @@ Earlier milestones: `v0.1.0-isdm` (first preview, gold look), `v0.2.0-isdm` (fir
 
 Release plan:
 
-- `v10.0.0` — first stable gold release with signed installers (spec: [`docs/V1-RELEASE-PLAN.md`](docs/V1-RELEASE-PLAN.md))
+- Signed installers for the stable line (spec: [`docs/V1-RELEASE-PLAN.md`](docs/V1-RELEASE-PLAN.md))
 - Tags + GitHub Releases with notes, images, checksums
 
 ## Contributing + lawful use

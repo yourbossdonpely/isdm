@@ -5,6 +5,8 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ## [Unreleased]
 
+## [v10.2.0-isdm] - 2026-12-13 — frameless dialogs, live theme, curved list card
+
 ### Added
 
 - **Frameless frosted-glass main window:** no legacy OS title bar. The window is
@@ -17,6 +19,10 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
   saved config still decides the theme at startup.
 - **Curved download-list card:** the white list box clips to 18px rounded corners
   that follow the window's edges instead of poking square over the glass.
+- **Every dialog is frameless glass too:** Settings, New Download, About, and all
+  other windows carry the same traffic-light title bar (top-left) and frosted
+  panel; the legacy accent band is gone. Close/minimize/zoom keep each window's
+  own semantics.
 
 ### Fixed
 
