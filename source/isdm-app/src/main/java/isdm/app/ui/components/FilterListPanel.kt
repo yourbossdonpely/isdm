@@ -101,6 +101,10 @@ class FilterListPanel(
             // Transparent like the panel behind it, so the strip below the last row is glass too.
             isOpaque = false
             viewport.isOpaque = false
+            // Long lists scroll invisibly (design system: no scrollbars in primary panels);
+            // the mouse wheel still scrolls the viewport.
+            verticalScrollBarPolicy = JScrollPane.VERTICAL_SCROLLBAR_NEVER
+            horizontalScrollBarPolicy = JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         }
 
         // The "Stay in touch" link stays pinned below the lists rather than scrolling with them.
