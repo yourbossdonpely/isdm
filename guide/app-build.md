@@ -604,6 +604,33 @@ looked frozen at 0%.
   it printed are expected on a solo Swing run: uncommitted-at-finish docs,
   no polish git tags, and verify waivers for the rendering-only UI files.
 
+## 2026-12-12 — v10.1.0 released (glass redesign)
+
+- Minor bump 10.0.1 → **10.1.0**, tag `v10.1.0-isdm` (commit `ca1ebc3`);
+  `release-check.sh v10.1.0-isdm` OK.
+- Tests on the final code, module by module: core 801, capture 75, manager 44,
+  app 457 = **1,377 run, 0 failures**. Caveat recorded honestly: in a single
+  full-reactor run `DownloadManagerTorrentTest` ("changes its file priorities
+  at once", a 5s wait) timed out 3 times, while passing standalone as a class
+  and as a module every time; manager code is untouched since 10.0.1, so this
+  is a load-sensitive flake, not a regression. Watch it on the next release.
+- CI run 49015868111 (both macOS DMGs + Chrome/Firefox zips) green, attached to
+  its draft-prerelease release as usual. Local: MSI via `build-bundle.ps1
+  -Type msi -SkipBuild` (WiX PATH prepended per the 10.0.1 lesson, unsigned —
+  no `ISDM_SIGN_PFX`); Linux five via `build-linux.sh -s` in Docker
+  (output lands in `source/build/linux-x64/`, not repo-root `build/`).
+- Staged 10 files under release names in `build/release-10.1.0/` (CI assets
+  downloaded back first), `SHA256SUMS.txt` generated with 10 entries, uploaded
+  the six local installers + sums one file per `gh` call, published with
+  changelog notes, promoted with `gh api -X PATCH ... -f make_latest=true`.
+- Verified after publish by re-downloading the MSI + arm64 DMG + sums from the
+  live release: MSI `39ff6098…`, DMG `599a820a…`, both match SHA256SUMS; API
+  latest returns v10.1.0-isdm. Assets (11): MSI, 5 Linux packages, arm64 + x64
+  DMGs, both extension zips, sums.
+  https://github.com/yourbossdonpely/isdm/releases/tag/v10.1.0-isdm
+- Still open user-side: signing accounts/secrets, store submissions, manual
+  GUI smoke pass, announce posts.
+
 ## 2026-12-10 — UI: filling progress, un-clipped toolbar, Light/Dark toggle
 
 - Row progress: `DownloadRowPanel.StatusLabel` gained `progressFill` — while a download
