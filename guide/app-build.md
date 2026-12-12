@@ -611,3 +611,7 @@ looked frozen at 0%.
   Playwright 1.65.1 + Chromium already present under `~/.100x`. Node v22.23.4.
 - Project plumbing: `.100x/` (run artifacts) git-ignored; usage/setup documented in
   `docs/100X.md` and linked from the README docs map. Invoke in OpenCode with `@100x`.
+- Usage mode settled same day (owner): **solo** — the chat's own model builds and
+  judges itself in writing, no helpers or second judge model. Every ISDM run does
+  `100x init` then `100x run set mode solo` immediately; the doctor judge warning is
+  expected/by design here. Recorded in `docs/100X.md`.
