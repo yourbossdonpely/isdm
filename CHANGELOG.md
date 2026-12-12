@@ -13,7 +13,7 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
   toolbar buttons and search field, and the retro gold top band removed from the
   main window.
 - **Progress fills up where the words are:** in the download list the
-  “Downloading %” status now carries a gold fill that grows behind the text,
+  “Downloading %” status now carries a blue fill that grows behind the text,
   and the progress window’s ring fills as a wedge behind its percentage.
 - **Light/Dark toggle in the top bar**, right after Settings: one click saves
   the opposite mode and offers an immediate restart into it (theme changes
@@ -24,6 +24,15 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 - **Toolbar buttons no longer clip:** New/Clear/Sort/Settings keep their full
   label width (the search field shrinks first) and the main window has a
   minimum width, so “New” and “Clear” always read in full.
+- **Glass toolbar pills are visible buttons:** the toolbar renders pill buttons
+  with readable outlines in both themes (the previous `JToolBar` styling left
+  them as bare text), and the dark sidebar/list selection is the intended blue
+  tint instead of a saturated purple (FlatLaf hex order corrected).
+- **Status text no longer vanishes at the fill edge:** the filled half of
+  “Downloading %” is drawn with the clip reset between text halves, so every
+  letter stays readable across the fill boundary in both themes.
+- **Empty list invites the next action:** a fresh profile now reads
+  “No downloads — click New to add one” instead of only naming the problem.
 
 ## [v10.0.1-isdm] - 2026-12-10 — update checker fix, self-update flow
 

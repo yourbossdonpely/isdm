@@ -575,6 +575,35 @@ looked frozen at 0%.
   (`TestHttpSegmentedDownload`, `TestHttpUnknownSize`, `TestHttpDownloadIntegrity`,
   `TestProgressTracker`) 46/46. Matrix item stays open (ongoing by design).
 
+## 2026-12-10 — 100x solo verification run for the glass redesign
+
+- Owner asked whether the redesign had really been run/tested through 100x. It had
+  not (normal targeted tests only). Ran the mandated flow retroactively as a solo run:
+  `100x init` + `100x run set mode solo`, brief in `.100x/project.md`, plan + build +
+  properties challenges, three polish loops with judge/answers files.
+- Built the jar and rendered the **real AppWindow** (throwaway profile via
+  `-Disdm.data.dir`, theme preset through AppConfig) — screenshots in
+  `.100x/shots/app-light.png`, `app-dark.png`, `app-empty.png`, inspected by eye.
+- Screenshots caught real defects unit tests missed: toolbar pills invisible inside
+  `JToolBar` (fixed: plain panel + roundRect pill buttons), dark selection rendered
+  purple from RRGGBBAA hex order (fixed: `#0A84FF33`), 680px window minimum too narrow
+  (raised to 880px). Fixes in `8b68110`; recaptures verified.
+- Process note: a second-instance launch hands off to the already-running ISDM
+  (single-instance port lock), so visual proof uses the harness-built window +
+  `GlassUiRenderTest` renders rather than a second real launch. The running user's
+  instance was never touched.
+- Later rounds of the same solo run found two more screenshot-only defects:
+  light-theme pill borders too faint to read as buttons (strengthened toward
+  the contrast pole, `153b1af`) and an empty state that named the problem but
+  no next action (now invites clicking New, `8933561`). Recaptures verified
+  both (`app-light.png`, `app-empty.png`).
+- `100x finish` gate used as the checklist (run facts, verify waivers in
+  `verify/ledger.tsv`, matrix waiver for Swing/no-URL). **Outcome: accepted**
+  — 5 of 5 judge rounds held, last word "ready to ship", asks 4 of 4 closed,
+  must-not-break tests saved under `.100x/must-not-break/tests.txt`. Warnings
+  it printed are expected on a solo Swing run: uncommitted-at-finish docs,
+  no polish git tags, and verify waivers for the rendering-only UI files.
+
 ## 2026-12-10 — UI: filling progress, un-clipped toolbar, Light/Dark toggle
 
 - Row progress: `DownloadRowPanel.StatusLabel` gained `progressFill` — while a download

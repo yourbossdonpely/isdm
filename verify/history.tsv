@@ -1,0 +1,7 @@
+ts	id	event	commit	hash	note	result
+2026-12-12T17:03:34Z	waived-source-isdm-app-src-main-java-isdm-app-ui-components-apptoolbar-kt	waive	8b68110		Layout/rendering only; behavior covered by GlassUiRenderTest pixel assertions	waived
+2026-12-12T17:03:34Z	waived-source-isdm-app-src-main-java-isdm-app-ui-screens-appwindow-kt	waive	8b68110		Layout/rendering only; behavior covered by GlassUiRenderTest pixel assertions	waived
+2026-12-12T17:03:34Z	waived-source-isdm-app-src-main-java-isdm-app-ui-components-downloadrowpanel-kt	waive	8b68110		Rendering only; fill percentages exercised by GlassUiRenderTest and ProgressTracker clamp tests	waived
+2026-12-12T17:03:34Z	waived-source-isdm-app-src-main-java-isdm-app-ui-components-circularprogress-kt	waive	8b68110		Rendering only; value clamped and wedge fill asserted by GlassUiRenderTest	waived
+2026-12-12T17:03:35Z	waived-source-isdm-app-src-main-resources-isdm-app-themes-flatmacdarklaf-properties	waive	8b68110		Design tokens (data), no executable logic	waived
+2026-12-12T17:03:35Z	waived-source-isdm-app-src-main-resources-isdm-app-themes-flatmaclightlaf-properties	waive	8b68110		Design tokens (data), no executable logic	waived
