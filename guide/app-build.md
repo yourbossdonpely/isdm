@@ -594,6 +594,12 @@ looked frozen at 0%.
   `AppLauncher.command()` + `AppExit` (themes apply at startup, as Settings notes).
 - Verification: `ThemeResolveTest` + `I8NTest` + `LanguageFilesTest` 19/19 (app compiles
   clean). Visual check at narrow widths/high DPI still belongs to the manual smoke pass.
+- Visual proof (`GlassUiRenderTest`, kept in the suite): renders the real toolbar, rows,
+  and ring in both themes to `target/ui-check/*.png` and asserts pixels (blue fill behind
+  the 46% words, unclipped New/Clear at 900px and ~640px). The first render caught a real
+  bug the unit tests could not: `clipRect` intersects, so the black half of the split-color
+  status text drew into an empty clip and vanished — fixed by resetting the clip between
+  halves. Re-render verified by eye in both themes before committing.
 
 ## 2026-12-10 — Glass redesign from NetMonitor theme-design
 

@@ -106,6 +106,23 @@ Before tagging: `bash scripts/release-check.sh <tag>` (fails when the tag and
 `currentVersion` disagree), and `bash scripts/release-check.sh --checksums build/dist`
 to write `SHA256SUMS.txt` for the exact files you upload.
 
+## Development rule: everything goes through 100x (solo)
+
+**Standing rule for this repository (maintainer decision, 2026-12-10): no code is
+written or changed outside the [100x Engineer Skill](docs/100X.md) workflow**
+(vendored at `tools/100x-engineer-skill`). Nothing gets built without going
+through the 100x system.
+
+- Every change — feature, fix, or refactor — runs as a 100x run in **solo
+  mode**: the model in the chat builds, verifies, and judges its own work in
+  writing. No subagents, helpers, or second judge models.
+- Per run: `100x init`, then immediately `100x run set mode solo` (one-way for
+  the run). Challenges are written before fixes; `100x finish` must accept the
+  run before the change counts as done.
+- Evidence over claims: tests, renders/screenshots for UI work, and the
+  challenge files are the record. "Done" without evidence is not done, and
+  agent changes that bypassed the run do not get merged.
+
 ## Build log (for humans + AI)
 
 Every build, icon swap, packaging command, tag, and release is logged in [`guide/app-build.md`](guide/app-build.md).
