@@ -165,9 +165,7 @@ class GlassUiRenderTest {
             assertTrue(btn.width >= btn.preferredSize.width - 1,
                 "$mode: $key clipped at 900px (width ${btn.width} < preferred ${btn.preferredSize.width})")
         }
-        var toolbar: javax.swing.JToolBar? = null
-        forEachComponent(r.panel) { if (it is javax.swing.JToolBar) toolbar = it }
-        val tb = toolbar!!
+        val tb = r.buttons["TOOL_DOWNLOAD"]!!.parent as Container
         tb.setSize(616, tb.height)
         layoutDeep(tb)
         for (key in listOf("TOOL_DOWNLOAD", "TOOL_CLEAR")) {

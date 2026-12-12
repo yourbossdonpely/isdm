@@ -30,10 +30,11 @@ import javax.swing.ButtonGroup
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JMenuItem
+import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JRadioButtonMenuItem
+import javax.swing.BoxLayout
 import javax.swing.JTextField
-import javax.swing.JToolBar
 import javax.swing.SwingUtilities
 import javax.swing.UIManager
 import kotlin.system.exitProcess
@@ -52,7 +53,9 @@ class AppToolBar(
     private val btnClear: JButton
     private val btnMenu: JButton
     private val btnDelete: JButton
-    private val toolbar = JToolBar()
+    // A plain panel, not a JToolBar: a real toolbar forces borderless tool-button styling,
+    // which would make the glass pills invisible (seen in the first running screenshot).
+    private val toolbar = JPanel().apply { layout = BoxLayout(this, BoxLayout.X_AXIS) }
     private val btnNewGap: Component
     private val btnSortGap: Component
     private val btnSettingsGap: Component
@@ -341,6 +344,14 @@ class AppToolBar(
         btnDeleteGap.isVisible = isMultiSelect
     }
 
+    /** FlatLaf style for a glass pill button: card fill + hairline border, theme-derived. */
+    private fun pillStyle(): String {
+        fun hex(c: Color) = "#%02X%02X%02X".format(c.red, c.green, c.blue)
+        val bg = UIManager.getColor("Button.background") ?: Color.WHITE
+        val border = AppTheme.solidOverList(UIManager.getColor("Component.borderColor") ?: Color.GRAY)
+        return "arc: 999; background: ${hex(bg)}; borderColor: ${hex(border)}"
+    }
+
     private fun createToolButton(
         iconName: RemixIcon,
         callback: ActionListener,
@@ -349,8 +360,10 @@ class AppToolBar(
     ): JButton {
         return JButton(text(key)).apply {
             name = key
-            // Glass pill buttons (full radius), iOS-style toolbar.
-            putClientProperty(FlatClientProperties.STYLE, "arc: 999")
+            // Glass pill buttons: full radius AND a visible card fill (an arc alone on a
+            // transparent toolbar button is invisible). Colors are the theme's own.
+            putClientProperty("JButton.buttonType", "roundRect")
+            putClientProperty(FlatClientProperties.STYLE, pillStyle())
             iconTextGap = 10
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
@@ -362,7 +375,8 @@ class AppToolBar(
 
     private fun createToolButton(iconName: RemixIcon, iconColor: Color = CategoryStyle.neutralIcon()): JButton {
         return JButton().apply {
-            putClientProperty(FlatClientProperties.STYLE, "arc: 999")
+            putClientProperty("JButton.buttonType", "roundRect")
+            putClientProperty(FlatClientProperties.STYLE, pillStyle())
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
             minimumSize = preferredSize
