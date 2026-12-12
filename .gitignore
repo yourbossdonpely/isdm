@@ -6,3 +6,5 @@ target/
 build/
 # JVM crash logs
 hs_err_pid*.log
+# 100x run artifacts (reports/evidence); the skill itself lives in tools/100x-engineer-skill
+.100x/

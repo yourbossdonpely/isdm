@@ -594,3 +594,20 @@ looked frozen at 0%.
   `AppLauncher.command()` + `AppExit` (themes apply at startup, as Settings notes).
 - Verification: `ThemeResolveTest` + `I8NTest` + `LanguageFilesTest` 19/19 (app compiles
   clean). Visual check at narrow widths/high DPI still belongs to the manual smoke pass.
+
+## 2026-12-10 — 100x Engineer Skill brought into the project
+
+- At the maintainer's request, the entire
+  [100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) repo
+  (MIT) is vendored as a **git submodule at `tools/100x-engineer-skill`**, pinned to
+  upstream `43be298`. Update path: `git submodule update --remote` + commit the pin.
+- Machine setup run from this checkout (Git Bash; the WSL `bash` here has an old Node):
+  `scripts/install.sh --force --also opencode`. It repointed the global skill junctions
+  (`~/.agents/skills`, `~/.config/opencode/skills`) and the `100x` launchers
+  (`~/.100x/bin`, `~/.local/bin`) from the `ssdcloner` checkout to this one — that
+  checkout is untouched on disk and can repoint back by running its installer `--force`.
+- `~/.local/bin` was already on the user PATH; `100x doctor`: **25 ok, 1 warn**
+  (no judge model chosen yet — `@100x-setup` picks builder/judge models).
+  Playwright 1.65.1 + Chromium already present under `~/.100x`. Node v22.23.4.
+- Project plumbing: `.100x/` (run artifacts) git-ignored; usage/setup documented in
+  `docs/100X.md` and linked from the README docs map. Invoke in OpenCode with `@100x`.

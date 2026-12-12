@@ -63,6 +63,7 @@ isdm/
 |---|---|
 | [`docs/V1-RELEASE-PLAN.md`](docs/V1-RELEASE-PLAN.md) | what's left before the stable release |
 | [`docs/HANDOFF-2026-12-10.md`](docs/HANDOFF-2026-12-10.md) | session handoff: current state, the toolbar + over-100% investigations, pending fixes, feature backlog |
+| [`docs/100X.md`](docs/100X.md) | 100x Engineer Skill setup: vendored submodule, install, invocation, updates |
 | [`docs/SIGNING.md`](docs/SIGNING.md) | installer signing: current state + steps |
 | [`docs/SMOKETEST.md`](docs/SMOKETEST.md) | the 15-minute manual pass before a tag |
 | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | measured contrast, keyboard, screen readers |
