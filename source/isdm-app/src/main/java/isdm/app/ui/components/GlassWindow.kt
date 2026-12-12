@@ -368,7 +368,9 @@ class GlassPanel(private val frameless: Boolean) : JPanel(java.awt.BorderLayout(
 
     init {
         isOpaque = false
-        border = ScaledEmptyBorder(16, 16, 14, 16)
+        // Uniform inset on all sides: the content pacing is the same 10px inside the panel
+        // edge everywhere, so opposite corners stay concentric.
+        border = ScaledEmptyBorder(16, 16, 16, 16)
     }
 
     override fun paintComponent(g: Graphics) {
@@ -409,10 +411,11 @@ class GlassPanel(private val frameless: Boolean) : JPanel(java.awt.BorderLayout(
 }
 
 /**
- * A card panel that clips everything it paints (background and children) to a rounded rect
- * with the design token's 18px card radius, then strokes a hairline border on top. Used for
- * the download-list card so the white box's corners follow the window's curved edges
- * (concentric: window 24px outside, card 18px inside).
+ * A card panel that clips everything it paints (background and children) to a rounded rect,
+ * then strokes a hairline border on top. Used for the download-list card so the white box's
+ * corners follow the window's curved edges concentrically: the card sits 16px inside the
+ * window edge (6px panel margin + 10px border), so its radius is the window's 24px minus
+ * that 10px gap — 14px — keeping both curves parallel at every corner.
  */
 class RoundedCardPanel(layout: java.awt.LayoutManager) : JPanel(layout) {
 
@@ -420,7 +423,7 @@ class RoundedCardPanel(layout: java.awt.LayoutManager) : JPanel(layout) {
         val g2 = g.create() as Graphics2D
         try {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            val arc = (18 * 2).px.toFloat()
+            val arc = (14 * 2).px.toFloat()
             g2.clip = RoundRectangle2D.Float(0f, 0f, width.toFloat(), height.toFloat(), arc, arc)
             super.paint(g2)
             g2.clip = null
@@ -449,6 +452,7 @@ private class TrafficButton(
     var windowActive = true
 
     init {
+        alignmentY = Component.CENTER_ALIGNMENT
         text = null
         toolTipText = label
         // getAccessibleContext() (not the field Kotlin resolves here): creates it on demand.
@@ -480,7 +484,7 @@ private class TrafficButton(
             if (showGlyph || model.isPressed) {
                 val cx = width / 2.0
                 val cy = height / 2.0
-                val r = (d * 0.22).coerceAtLeast(1.5)
+                val r = (d * 0.28).coerceAtLeast(1.5)
                 g2.color = Color(0, 0, 0, 140)
                 g2.stroke = java.awt.BasicStroke(maxOf(1.0f, 1.1f.px))
                 when (glyph) {
@@ -490,16 +494,28 @@ private class TrafficButton(
                     }
                     TrafficGlyph.MINIMIZE -> g2.drawLine((cx - r).toInt(), cy.toInt(), (cx + r).toInt(), cy.toInt())
                     TrafficGlyph.ZOOM_IN -> {
-                        g2.drawLine((cx - r).toInt(), cy.toInt(), (cx + r).toInt(), cy.toInt())
-                        g2.drawLine(cx.toInt(), (cy - r).toInt(), cx.toInt(), (cy + r).toInt())
+                        // macOS expand glyph: diagonal arrows pointing out to the NW/SE corners.
+                        val head = r * 0.55
+                        // NW arrow: shaft from just off-center to the corner, with corner head.
+                        g2.drawLine((cx - r * 0.15).toInt(), (cy - r * 0.15).toInt(), (cx - r).toInt(), (cy - r).toInt())
+                        g2.drawLine((cx - r).toInt(), (cy - r).toInt(), (cx - r + head).toInt(), (cy - r).toInt())
+                        g2.drawLine((cx - r).toInt(), (cy - r).toInt(), (cx - r).toInt(), (cy - r + head).toInt())
+                        // SE arrow (mirrored).
+                        g2.drawLine((cx + r * 0.15).toInt(), (cy + r * 0.15).toInt(), (cx + r).toInt(), (cy + r).toInt())
+                        g2.drawLine((cx + r).toInt(), (cy + r).toInt(), (cx + r - head).toInt(), (cy + r).toInt())
+                        g2.drawLine((cx + r).toInt(), (cy + r).toInt(), (cx + r).toInt(), (cy + r - head).toInt())
                     }
                     TrafficGlyph.ZOOM_OUT -> {
-                        // macOS zoom-out glyph: opposing corner triangles; simplified to a
-                        // short diagonal pair reads the same at 12px.
-                        g2.drawLine((cx - r).toInt(), (cy + r * 0.6).toInt(), (cx - r * 0.2).toInt(), (cy + r * 0.6).toInt())
-                        g2.drawLine((cx - r * 0.2).toInt(), (cy + r * 0.6).toInt(), (cx - r * 0.2).toInt(), (cy - r * 0.2).toInt())
-                        g2.drawLine((cx + r).toInt(), (cy - r * 0.6).toInt(), (cx + r * 0.2).toInt(), (cy - r * 0.6).toInt())
-                        g2.drawLine((cx + r * 0.2).toInt(), (cy - r * 0.6).toInt(), (cx + r * 0.2).toInt(), (cy + r * 0.2).toInt())
+                        // macOS contract glyph: diagonal arrows pointing in toward the center.
+                        val head = r * 0.55
+                        // NW-in arrow: shaft from the corner area toward center, head at inner end.
+                        g2.drawLine((cx - r).toInt(), (cy - r).toInt(), (cx - r * 0.15).toInt(), (cy - r * 0.15).toInt())
+                        g2.drawLine((cx - r * 0.15).toInt(), (cy - r * 0.15).toInt(), (cx - r * 0.15 - head).toInt(), (cy - r * 0.15).toInt())
+                        g2.drawLine((cx - r * 0.15).toInt(), (cy - r * 0.15).toInt(), (cx - r * 0.15).toInt(), (cy - r * 0.15 - head).toInt())
+                        // SE-in arrow (mirrored).
+                        g2.drawLine((cx + r).toInt(), (cy + r).toInt(), (cx + r * 0.15).toInt(), (cy + r * 0.15).toInt())
+                        g2.drawLine((cx + r * 0.15).toInt(), (cy + r * 0.15).toInt(), (cx + r * 0.15 + head).toInt(), (cy + r * 0.15).toInt())
+                        g2.drawLine((cx + r * 0.15).toInt(), (cy + r * 0.15).toInt(), (cx + r * 0.15).toInt(), (cy + r * 0.15 + head).toInt())
                     }
                 }
             }
@@ -537,6 +553,7 @@ class MacTitleBar(
         border = ScaledEmptyBorder(10, 4, 8, 8)
         titleLabel.font = (UIManager.getFont("Label.font") ?: titleLabel.font).deriveFont(Font.BOLD)
         titleLabel.foreground = UIManager.getColor("Label.foreground")
+        titleLabel.alignmentY = Component.CENTER_ALIGNMENT
         add(closeBtn)
         add(Box.createRigidArea(Dimension(8.px, 0)))
         add(minimizeBtn)
