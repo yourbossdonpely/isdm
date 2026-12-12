@@ -595,6 +595,22 @@ looked frozen at 0%.
 - Verification: `ThemeResolveTest` + `I8NTest` + `LanguageFilesTest` 19/19 (app compiles
   clean). Visual check at narrow widths/high DPI still belongs to the manual smoke pass.
 
+## 2026-12-10 — Glass redesign from NetMonitor theme-design
+
+- Source design language: `C:\dev\appbuilddev\netmonitor\theme-design` (frosted glass,
+  Control-Center inspired). Vendored into `docs/theme-design/` (DESIGN-SYSTEM.md,
+  tokens.css, README, screenshots) as the reference for future UI work.
+- Translation to Swing/FlatLaf (panel translucency baked to solid equivalents):
+  both theme property files rewritten on the glass tokens — panel #F2F2F5 / #242428,
+  cards white/#2C2C2E, text #1D1D1F/#F5F5F7, secondary floor #55555C/#A1A1A6,
+  primary/down blue #0A84FF (progress fill included), pink/green/red state accents,
+  blue-tint selection. Gold branding survives only in the app icon.
+- Toolbar: pill buttons (`arc: 999`) and pill search field; the main window's 3px
+  gold top band removed. Dialogs keep their thin top accent, now blue via the token.
+- Not done (needs undecorated-window work, out of scope here): true desktop
+  translucency/blur and OS-shaped rounded frame corners. Visual check belongs to
+  the manual smoke pass (screenshots in `docs/theme-design/screenshots/` are the target look).
+
 ## 2026-12-10 — 100x Engineer Skill brought into the project
 
 - At the maintainer's request, the entire

@@ -7,6 +7,11 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ### Added
 
+- **Glass redesign:** frosted light/dark themes translated from the NetMonitor
+  theme-design tokens (vendored in `docs/theme-design/`): translucent-style panel
+  surfaces, white cards, blue as the down/primary color (progress included), pill
+  toolbar buttons and search field, and the retro gold top band removed from the
+  main window.
 - **Progress fills up where the words are:** in the download list the
   “Downloading %” status now carries a gold fill that grows behind the text,
   and the progress window’s ring fills as a wedge behind its percentage.
