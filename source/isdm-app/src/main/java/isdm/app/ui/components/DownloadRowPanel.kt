@@ -430,10 +430,13 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
             val lm = fm.getLineMetrics(str, g2)
             val th = (lm.ascent + lm.descent).toInt()
             val ty = ((height + th) / 2 - lm.descent).toFloat()
+            // clipRect intersects rather than replaces: reset to the full surface between halves.
+            val baseClip = g2.clip
             g2.color = plainForeground
             g2.clipRect(fillW, 0, width - fillW, height)
             g2.drawString(str, 0f, ty)
             if (fillW > 0) {
+                g2.clip = baseClip
                 g2.clipRect(0, 0, fillW, height)
                 g2.color = Color.BLACK
                 g2.drawString(str, 0f, ty)
