@@ -6,9 +6,9 @@ import javax.swing.UIManager
 
 /**
  * Main-window colors. The values live in the theme overrides under `resources/isdm/app/themes/`
- * (one file per FlatLaf theme: Champagne Gold light, Black Gold dark), so the light and dark
- * palettes are data rather than branches on `config.theme`. The fallbacks only matter if those
- * files fail to load.
+ * (one file per FlatLaf theme: frosted Glass light, Glass dark — NetMonitor theme-design
+ * tokens), so the light and dark palettes are data rather than branches on `config.theme`.
+ * The fallbacks only matter if those files fail to load.
  */
 object AppTheme {
     private fun color(key: String, fallback: String): Color =
@@ -31,13 +31,13 @@ object AppTheme {
     val sidebarCount: Color get() = color("ISDM.sidebar.countForeground", "Label.disabledForeground")
     val sidebarSelectedCount: Color get() = color("ISDM.sidebar.selectedCountForeground", "Label.foreground")
 
-    /** Gold for fills, borders, bands and icons. Not for text: see [accentText]. */
+    /** Primary blue for fills, borders, bands and icons. Not for text: see [accentText]. */
     val accent: Color get() = color("ISDM.accent", "Component.accentColor")
 
     /**
-     * Gold for text. The light theme's [accent] is only 2.24:1 against its backgrounds,
-     * so gold *words* use this darker gold (5.7:1, WCAG AA) while the bright one stays on
-     * surfaces. Falls back to [accent] where a theme does not set it.
+     * Deep blue for text on light surfaces (WCAG AA); bright blue on dark. The primary
+     * [accent] is for surfaces, *words* use this darker/lighter step. Falls back to
+     * [accent] where a theme does not set it.
      */
     val accentText: Color get() = color("ISDM.accentText", "ISDM.accent")
 
@@ -98,13 +98,13 @@ object AppTheme {
      * the theme's: built-ins have their own hue, a user category takes one of the custom hues picked
      * from its id, so it keeps the same color across restarts and edits.
      */
-    /** Gold header gradient edge: 3px left edge + top highlight for the selected-row gold card. */
+    /** Header gradient edge: 3px left edge + top highlight for the selected-row card. */
     val selectionEdge: Color get() = accent
-    /** Active download bar fill: gold on dark, near-black on light, glowing on the gold card. */
+    /** Active download fill (blue = down/primary in the glass tokens). */
     val goldGlow: Color get() = color("ISDM.progress.foreground", "ProgressBar.foreground")
     /** Active download bar track behind [goldGlow]. */
     val progressTrack: Color get() = color("ISDM.progress.background", "ProgressBar.background")
-    /** In-content dialog header title: near-black on light, gold on dark. */
+    /** In-content dialog header title: near-black on light, near-white on dark. */
     val dialogTitle: Color get() = color("ISDM.dialog.titleForeground", "Label.foreground")
     /** System Monitor page accents: one bright color per page. */
     val monitorProcesses: Color get() = color("ISDM.monitor.processes", "Component.accentColor")

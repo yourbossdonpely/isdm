@@ -145,7 +145,7 @@ class AppToolBar(
             addActionListener {
                 searchCallback(this.text)
             }
-            putClientProperty(FlatClientProperties.STYLE, "arc: 10")
+            putClientProperty(FlatClientProperties.STYLE, "arc: 999")
             putClientProperty("JTextField.placeholderText", text("SEARCH"))
             putClientProperty(
                 "JTextField.trailingIcon", createIcon(RemixIcon.SEARCH_LINE, 16, CategoryStyle.neutralIcon())
@@ -349,6 +349,8 @@ class AppToolBar(
     ): JButton {
         return JButton(text(key)).apply {
             name = key
+            // Glass pill buttons (full radius), iOS-style toolbar.
+            putClientProperty(FlatClientProperties.STYLE, "arc: 999")
             iconTextGap = 10
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
@@ -360,6 +362,7 @@ class AppToolBar(
 
     private fun createToolButton(iconName: RemixIcon, iconColor: Color = CategoryStyle.neutralIcon()): JButton {
         return JButton().apply {
+            putClientProperty(FlatClientProperties.STYLE, "arc: 999")
             icon = createIcon(iconName, 16, iconColor)
             margin = Insets(5, 5, 5, 5)
             minimumSize = preferredSize
