@@ -631,6 +631,50 @@ looked frozen at 0%.
 - Still open user-side: signing accounts/secrets, store submissions, manual
   GUI smoke pass, announce posts.
 
+## 2026-12-12 — Frameless macOS glass window + live theme switch (100x solo run, finished)
+
+- Owner feedback on 10.1.0: toolbar text cut off, legacy top bar must go, macOS
+  traffic-light window buttons where the old caption buttons were, real frosted
+  glass, and no restart to switch theme. Mid-run additions: curved list-card
+  corners and a clearer selected row. All of it ran as a 100x solo run
+  (`100x finish` accepted: asks 6/6, ready to ship; evidence in `.100x/`).
+- **Frameless glass** (`GlassWindow.kt`, commit `4d87a67`): undecorated
+  per-pixel-transparent frame (probe-verified on Java 25/Windows 11:
+  `PERPIXEL_TRANSPARENT` + `setShape` coexist), `GlassPanel` paints the 0.82-alpha
+  material inset 6px at 24px radius with hairline border + fake shadow; content
+  areas transparent so the desktop tints through. Platforms without per-pixel
+  translucency fall back to the decorated frame untouched.
+- **Traffic lights:** 12px red/yellow/green custom buttons top-left, glyphs on
+  group hover, dimmed when unfocused, bold title beside them. Red dispatches
+  `WINDOW_CLOSING` — the frame's default close op is `HIDE_ON_CLOSE` (JFrame
+  default, unchanged), so red hides to the tray exactly like the old OS X button
+  (verified: visible=false, app alive). Header drags (all descendants except the
+  lights, glue included); double-click zooms; edges/corners resize via a global
+  AWT listener with zones inside the shaped edge (the margin outside the shape
+  is click-through) and a `src === frame` check (`windowForComponent(frame)` is
+  null — found by debug prints).
+- **Live theme:** `AppMain.applyThemeLive` (setupTheme + FlatLaf.updateUI +
+  registered listeners). Toolbar toggle and Settings-save now apply instantly;
+  refresh hooks cover pill styles/labels (`AppToolBar`), row titles/track/icons
+  (`DownloadRowPanel.refreshTheme`, self-registered), sidebar border/labels/icons
+  (`FilterListPanel.refreshTheme`). UI scale/language still restart.
+- **Buttons:** pill margins 14px scaled sides; `fitButton` sizes min/pref width
+  from measured text + icon + insets; window minimum = 190px sidebar + measured
+  toolbar minimums + padding (896px at 100%, 1479px at 150% — labels full in
+  both captures). List card is a `RoundedCardPanel` clipped at 18px; selected
+  row = deeper tint tokens + 4px accent bar + bold title. Sidebar scrollbars
+  hidden (`5b8b6bc`, wheel still scrolls).
+- **Verification:** harness captures in `.100x/shots/glass-*.png` (light/dark/
+  narrow/150%/selected/maximized/hover-crop/empty/settings-after-switch) over a
+  saturated backdrop — pixel samples match the 82% mix exactly; Robot actions
+  (right-edge 1100→1248, bottom 750→848, title drag +170/+70); traffic-light
+  center-click runs the real close path. `GlassUiRenderTest` extended (traffic
+  colors, measured minimums, card corner alpha) 2/2 both themes; targeted set
+  29/29; module suites 1,377 run / 0 failures. Harness note: `accessibleContext`
+  in Kotlin resolves to the raw field (null) — use `getAccessibleContext()`.
+- Not released (owner did not ask this time). Still open: dialogs keep OS title
+  bars (next consistency item), manual smoke pass, signing, store submissions.
+
 ## 2026-12-10 — UI: filling progress, un-clipped toolbar, Light/Dark toggle
 
 - Row progress: `DownloadRowPanel.StatusLabel` gained `progressFill` — while a download

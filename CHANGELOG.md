@@ -5,6 +5,30 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ## [Unreleased]
 
+### Added
+
+- **Frameless frosted-glass main window:** no legacy OS title bar. The window is
+  transparent with the translucent panel inset inside it (24px corners), macOS
+  traffic-light buttons (close/minimize/zoom, with hover glyphs) top-left beside
+  the bold title; drag the header to move, double-click to zoom, resize from any
+  edge or corner. Platforms without per-pixel translucency keep the old frame.
+- **Instant light/dark switching:** the top-bar Light/Dark pill (and Settings >
+  Theme) now applies immediately in the running app — no restart prompt. The
+  saved config still decides the theme at startup.
+- **Curved download-list card:** the white list box clips to 18px rounded corners
+  that follow the window's edges instead of poking square over the glass.
+
+### Fixed
+
+- **Toolbar labels can no longer clip:** pill buttons are sized from the measured
+  label text plus icon and padding (recomputed when the theme/fonts change), and
+  the window's minimum width follows the toolbar's measured minimums — full
+  “New/Clear/Sort/Settings” labels at minimum width and at 150% UI scale.
+- **Selected download row is unmistakable:** deeper selection tint in both
+  themes, a 4px accent bar, and a bold title on the selected row.
+- **Sidebar scrolls invisibly:** no scrollbar in the sidebar panel (mouse wheel
+  still scrolls), per the design system's primary-panel rule.
+
 ## [v10.1.0-isdm] - 2026-12-12 — glass redesign, filling progress, theme toggle
 
 ### Added
