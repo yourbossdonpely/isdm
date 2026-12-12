@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.AppMain
 import isdm.app.ConfigSnapshot
@@ -174,6 +176,7 @@ class SettingsWindow : JFrame() {
                 btnSave.requestFocusInWindow()
             }
         })
+        GlassFrame.installDialog(this)
     }
 
     private fun scrollPagesToTop() {

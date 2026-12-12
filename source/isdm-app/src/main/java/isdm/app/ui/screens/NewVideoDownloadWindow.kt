@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import isdm.app.AppContext
@@ -62,6 +64,7 @@ class NewVideoDownloadWindow : JDialog(null as Window?) {
     private var capturedSubtitle: CapturedSubtitle? = null
     private lateinit var storageStatus: StorageStatusLabel
     private lateinit var tempFolderCards: TempFolderCards
+    private var glassTitleBar: isdm.app.ui.components.MacTitleBar? = null
     private var fileSize: Long? = null
     private var originalFileName: String? = null
     private var videoId: Long = -1
@@ -71,9 +74,13 @@ class NewVideoDownloadWindow : JDialog(null as Window?) {
     init {
         initUI()
         // After the form is built: its content pane becomes the first card.
-        tempFolderCards = TempFolderCards(this, fitMain = ::adjustSize, onSaved = { storageStatus.refreshNow() })
+        tempFolderCards = TempFolderCards(
+            this, fitMain = ::adjustSize, onSaved = { storageStatus.refreshNow() },
+            onTitleChanged = { glassTitleBar?.setTitleText(it) }
+        )
         attachFileNameChangeListener()
         defaultCloseOperation = DISPOSE_ON_CLOSE
+        glassTitleBar = GlassFrame.installDialog(this)
     }
 
     private fun initUI() {

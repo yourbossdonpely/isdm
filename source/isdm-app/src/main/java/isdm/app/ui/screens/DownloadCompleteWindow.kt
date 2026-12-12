@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.components.AppTheme
@@ -392,5 +394,6 @@ class DownloadCompleteWindow : JFrame() {
                 System.gc()
             }
         })
+        GlassFrame.installDialog(this)
     }
 }

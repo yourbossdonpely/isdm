@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.components.AppTheme
@@ -93,6 +95,7 @@ class AboutDialog private constructor(owner: Window?) : JDialog(owner) {
         contentPane.add(panel)
         //pack()
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 
     /** The GitHub mark and "Star on GitHub", opening the repository; muted, and in the accent color on hover. */

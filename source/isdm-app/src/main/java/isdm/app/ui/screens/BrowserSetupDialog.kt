@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.I8N
 import isdm.app.ui.components.BrowserExtensionPanel
 import isdm.app.ui.screens.settings.settingsButton
@@ -59,5 +61,6 @@ class BrowserSetupDialog(owner: Window?) : JDialog(owner) {
         // Same height as the main window.
         setSize(maxOf(width, 500.px), maxOf(height, 350.px))
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 }

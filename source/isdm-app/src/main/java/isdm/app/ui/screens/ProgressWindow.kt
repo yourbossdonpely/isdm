@@ -1,5 +1,8 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+import isdm.app.ui.components.MacTitleBar
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.components.AppMenuHandler
@@ -63,6 +66,8 @@ import javax.swing.table.DefaultTableCellRenderer
  * Cancel stops the download and closes the window at once.
  */
 class ProgressWindow(val id: Long) : JFrame() {
+    private var glassTitleBar: MacTitleBar? = null
+
     private companion object {
         const val BASE_HEIGHT = 260
         const val MORE_HEIGHT = 150
@@ -128,6 +133,7 @@ class ProgressWindow(val id: Long) : JFrame() {
         val status = moveText(phase, prg)
         lblStat.text = text("STAT_PUBLISHING")
         title = "[ $prg% ] $status"
+        glassTitleBar?.setTitleText(title)
         lblStat1.text = status
         lblStat3.text = ""
         lblStat4.text = ""
@@ -158,6 +164,7 @@ class ProgressWindow(val id: Long) : JFrame() {
         lblFileName.text = fileName
         // No size from the server (and no probe answer): a percentage would be a lie, so show none.
         title = if (size > 0) "[ $prg% ] $fileName" else "[ … ] $fileName"
+        glassTitleBar?.setTitleText(title)
         textBuf.clear()
         if (assembling) {
             textBuf.append(text("STAT_ASSEMBLING") + " " + prg + "%")
@@ -415,6 +422,7 @@ class ProgressWindow(val id: Long) : JFrame() {
                 }
             })
         setLocationRelativeTo(null)
+        glassTitleBar = GlassFrame.installDialog(this)
     }
 
     /** Shows or hides the segment table, growing or shrinking the window by its [MORE_HEIGHT] px. */

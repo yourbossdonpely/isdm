@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import isdm.app.AppContext
@@ -157,6 +159,7 @@ class StreamDownloadDialog(private val near: Window?) : JFrame() {
         size = Dimension(DIALOG_WIDTH.px, height)
         minimumSize = Dimension(MIN_WIDTH.px, minOf(MIN_HEIGHT.px, height))
         setLocationRelativeTo(near)
+        GlassFrame.installDialog(this)
     }
 
     // ---- layout ---------------------------------------------------------------------------

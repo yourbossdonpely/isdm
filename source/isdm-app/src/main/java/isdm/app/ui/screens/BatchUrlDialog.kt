@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.BatchRequest
 import isdm.app.BatchRequestItem
 import isdm.app.I8N.text
@@ -45,6 +47,7 @@ class BatchUrlDialog(private val owner: Window?) : JDialog(owner) {
         contentPane.add(buttonPanel(), BorderLayout.SOUTH)
         size = scaledSize(560, 380)
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 
     private fun buttonPanel(): JPanel {

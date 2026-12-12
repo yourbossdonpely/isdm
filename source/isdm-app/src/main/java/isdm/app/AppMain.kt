@@ -174,6 +174,11 @@ object AppMain {
         themeChangeListeners.add(listener)
     }
 
+    /** Unregisters a listener previously added with [addThemeChangeListener] (e.g. on dialog close). */
+    fun removeThemeChangeListener(listener: () -> Unit) {
+        themeChangeListeners.remove(listener)
+    }
+
     /**
      * Switches light/dark right now, in this process: reinstalls the LaF for [theme] at the
      * configured UI scale, updates every open window, then notifies listeners so surfaces that

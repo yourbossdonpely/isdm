@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import isdm.app.AppContext
 import isdm.app.I8N.text
@@ -318,6 +320,7 @@ class VideoDownloadDialog(private val near: Window?) : JFrame() {
         minimumSize = Dimension(MIN_WIDTH.px, minOf(MIN_HEIGHT.px, height))
         setLocationRelativeTo(near)
         refreshTools()
+        GlassFrame.installDialog(this)
     }
 
     // ---- layout ---------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import isdm.app.AppContext
 import isdm.app.I8N.text
@@ -101,6 +103,7 @@ class RefreshLinkWindow(
 
         size = scaledSize(560, 500)
         setLocationRelativeTo(near)
+        GlassFrame.installDialog(this)
     }
 
     /** Seeds the address and the header rows from the download's stored task info. */
@@ -459,6 +462,7 @@ private class HeaderEditDialog(parent: Window, existing: Pair<String, String>?) 
         pack()
         size = Dimension(maxOf(420.px, width), height)
         setLocationRelativeTo(parent)
+        GlassFrame.installDialog(this)
     }
 
     private fun onOk() {

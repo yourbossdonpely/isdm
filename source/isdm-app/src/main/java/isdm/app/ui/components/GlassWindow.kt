@@ -1,9 +1,12 @@
 package isdm.app.ui.components
 
+import isdm.app.AppMain
 import isdm.app.I8N
 import isdm.app.utils.ScaledEmptyBorder
 import isdm.app.utils.px
+import java.awt.BorderLayout
 import java.awt.Color
+import java.awt.Dialog
 import java.awt.Component
 import java.awt.Cursor
 import java.awt.Dimension
@@ -34,10 +37,14 @@ import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JFrame
 import javax.swing.JLabel
+import javax.swing.JDialog
 import javax.swing.JPanel
+import javax.swing.RootPaneContainer
 import javax.swing.SwingUtilities
 import javax.swing.UIManager
+import javax.swing.WindowConstants
 import javax.swing.border.EmptyBorder
+import javax.swing.border.MatteBorder
 
 /**
  * The frameless frosted-glass main window (NetMonitor theme-design: "Glass, not chrome.
@@ -69,28 +76,124 @@ object GlassFrame {
      * rounded-corner shaping. Returns null (frame untouched, still decorated) when unsupported.
      * Call before the frame is first shown.
      */
-    fun install(frame: JFrame): GlassHandle? {
+    fun install(frame: JFrame): GlassHandle? = installWindow(frame)
+
+    /** [install] for any window (frame or dialog). Call before the window is first shown. */
+    fun installWindow(window: Window): GlassHandle? {
         if (!isSupported()) return null
         val gd = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice
         val perPixelTransparent =
             gd.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)
-        frame.isUndecorated = true
+        when (window) {
+            is Frame -> window.isUndecorated = true
+            is Dialog -> window.isUndecorated = true
+        }
         // The first translucency call chooses the mode; do it now, before the peer exists.
         if (perPixelTransparent) {
-            frame.background = Color(0, 0, 0, 0)
+            window.background = Color(0, 0, 0, 0)
         } else {
-            frame.opacity = 1.0f
+            window.opacity = 1.0f
         }
-        val handle = GlassHandle(frame)
+        val handle = GlassHandle(window)
         handle.start()
         return handle
     }
+
+    /**
+     * Makes a secondary window (dialog) frameless frosted glass: wraps its current content in
+     * a [GlassPanel] under a traffic-light title bar, strips the legacy root-pane accent band,
+     * and grows the window by the added chrome so packed and explicitly-sized dialogs keep
+     * their content size. Returns false (window untouched, decorated) when unsupported.
+     * Call at the very end of the window's init/constructor, before it is shown.
+     */
+    fun installDialog(window: Window): MacTitleBar? {
+        val handle = installWindow(window) ?: return null
+        val frame = window as? Frame
+        val title = when (window) {
+            is Frame -> window.title
+            is Dialog -> window.title
+            else -> "ISDM"
+        }
+        val bar = MacTitleBar(
+            title,
+            onClose = { closeWindow(window) },
+            onMinimize = { frame?.let { it.extendedState = it.extendedState or Frame.ICONIFIED } },
+            onZoomToggle = { frame?.let { toggleZoom(it) } },
+            minimizeEnabled = frame != null,
+            zoomEnabled = frame != null && window.isResizable
+        )
+        bar.attachDrag(window)
+        handle.onZoomStateChanged = { zoomed -> bar.zoomed = zoomed }
+        // Strip the legacy accent band (a few-px matte top border on the root pane).
+        val rootPane = (window as RootPaneContainer).rootPane
+        val border = rootPane.border
+        if (border is MatteBorder) {
+            val ins = border.getBorderInsets(window.contentPane)
+            if (ins.top > 0 && ins.left == 0 && ins.right == 0 && ins.bottom == 0 && ins.top <= 6.px) {
+                rootPane.border = null
+            }
+        }
+        val old = window.contentPane
+        val glass = GlassPanel(frameless = true)
+        val oldPref = old.preferredSize
+        window.contentPane = glass
+        glass.add(bar, BorderLayout.NORTH)
+        glass.add(old, BorderLayout.CENTER)
+        window.addWindowListener(object : WindowAdapter() {
+            override fun windowGainedFocus(e: WindowEvent) { bar.windowActive = true }
+            override fun windowLostFocus(e: WindowEvent) { bar.windowActive = false }
+        })
+        val listener: () -> Unit = { bar.refreshTheme(); glass.repaint() }
+        AppMain.addThemeChangeListener(listener)
+        window.addWindowListener(object : WindowAdapter() {
+            override fun windowClosed(e: WindowEvent) {
+                AppMain.removeThemeChangeListener(listener)
+            }
+        })
+        // Grow by the added chrome so the content area keeps its exact previous size,
+        // whether the dialog was packed, explicitly sized, or not sized yet. (Using the
+        // content's preferred size here would balloon scrollable dialogs like Settings,
+        // whose preferred height far exceeds their window height.)
+        if (!window.isVisible && (window.width > 0 || window.height > 0)) {
+            val addedW = 32.px
+            val addedH = bar.preferredSize.height + 30.px
+            window.size = Dimension(
+                (if (window.width > 0) window.width else oldPref.width) + addedW,
+                (if (window.height > 0) window.height else oldPref.height) + addedH
+            )
+            val min = window.minimumSize
+            if (min.width > 0 || min.height > 0) {
+                window.minimumSize = Dimension(min.width + addedW, min.height + addedH)
+            }
+        }
+        return bar
+    }
+
+    /**
+     * Red light: the same WINDOW_CLOSING event the OS caption produced (see AppWindow).
+     * Each window's own defaultCloseOperation decides the outcome — including dialogs that
+     * temporarily set DO_NOTHING_ON_CLOSE to lock themselves during work (the red light
+     * must respect that lock, exactly like the old caption button did).
+     */
+    private fun closeWindow(window: Window) {
+        window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
+    }
+
+    private fun toggleZoom(frame: Frame) {
+        if (!frame.toolkit.isFrameStateSupported(Frame.MAXIMIZED_BOTH)) return
+        val maximized = frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+        frame.extendedState = if (maximized) {
+            frame.extendedState and Frame.MAXIMIZED_BOTH.inv()
+        } else {
+            frame.extendedState or Frame.MAXIMIZED_BOTH
+        }
+    }
 }
 
-/** Live handle of an installed glass frame: shape upkeep and resize handling. */
-class GlassHandle(private val frame: JFrame) {
+/** Live handle of an installed glass window: shape upkeep and resize handling. */
+class GlassHandle(private val window: Window) {
 
-    private val resizeHandler = ResizeHandler(frame)
+    private val resizeHandler = ResizeHandler(window)
     private val toolkit = Toolkit.getDefaultToolkit()
 
     /** Set by the title bar so the green light's glyph/tooltip can follow zoom state. */
@@ -98,11 +201,11 @@ class GlassHandle(private val frame: JFrame) {
 
     fun start() {
         toolkit.addAWTEventListener(resizeHandler, AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK)
-        frame.addComponentListener(object : ComponentAdapter() {
+        window.addComponentListener(object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) = applyShape()
         })
-        frame.addWindowStateListener { applyShape(); notifyZoom() }
-        frame.addWindowListener(object : WindowAdapter() {
+        (window as? Frame)?.addWindowStateListener { applyShape(); notifyZoom() }
+        window.addWindowListener(object : WindowAdapter() {
             override fun windowOpened(e: WindowEvent) { applyShape(); notifyZoom() }
             override fun windowClosed(e: WindowEvent) {
                 toolkit.removeAWTEventListener(resizeHandler)
@@ -116,14 +219,14 @@ class GlassHandle(private val frame: JFrame) {
     }
 
     fun isMaximized(): Boolean =
-        frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+        (window as? Frame)?.let { it.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH } ?: false
 
     /** Rounded corners follow the panel; maximized windows are square and fill the work area. */
     fun applyShape() {
-        val w = frame.width
-        val h = frame.height
+        val w = window.width
+        val h = window.height
         try {
-            frame.shape = if (w <= 0 || h <= 0 || isMaximized()) {
+            window.shape = if (w <= 0 || h <= 0 || isMaximized()) {
                 null
             } else {
                 val inset = GlassFrame.PANEL_INSET_PX.px.toDouble()
@@ -133,7 +236,7 @@ class GlassHandle(private val frame: JFrame) {
         } catch (e: Exception) {
             // Some platforms reject shapes in the chosen translucency mode; the panel still
             // paints rounded over transparency, so the look survives without the shape.
-            frame.shape = null
+            window.shape = null
         }
     }
 }
@@ -144,7 +247,7 @@ class GlassHandle(private val frame: JFrame) {
  * turned into a resize drag; the pointer cursor follows the zone. Decorated-window behaviors
  * we must preserve: minimum size, and no resizing while maximized.
  */
-private class ResizeHandler(private val frame: JFrame) : AWTEventListener {
+private class ResizeHandler(private val window: Window) : AWTEventListener {
 
     private var dragEdges = 0
     private var startBounds = Rectangle()
@@ -156,19 +259,19 @@ private class ResizeHandler(private val frame: JFrame) : AWTEventListener {
     override fun eventDispatched(e: AWTEvent) {
         val me = e as? MouseEvent ?: return
         val src = me.source as? Component ?: return
-        // windowForComponent(frame) is null: an event targeted at the frame itself (the glass
-        // margins around the content) still belongs to this window.
-        val inFrame = src === frame || SwingUtilities.windowForComponent(src) === frame
+        // windowForComponent(window) is null: an event targeted at the window itself (the
+        // glass margins around the content) still belongs to this window.
+        val inFrame = src === window || SwingUtilities.windowForComponent(src) === window
         if (!inFrame) return
-        val p = SwingUtilities.convertPoint(src, me.point, frame) ?: return
-        val maximized = frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+        val p = SwingUtilities.convertPoint(src, me.point, window) ?: return
+        val maximized = (window as? Frame)?.let { it.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH } ?: false
         when (me.id) {
             MouseEvent.MOUSE_PRESSED -> {
                 if (!maximized && me.button == MouseEvent.BUTTON1) {
                     val edges = edgesAt(p)
                     if (edges != 0) {
                         dragEdges = edges
-                        startBounds = frame.bounds
+                        startBounds = window.bounds
                         startPointer = MouseInfo.getPointerInfo().location
                         me.consume()
                     }
@@ -192,16 +295,16 @@ private class ResizeHandler(private val frame: JFrame) : AWTEventListener {
         val zone = maxOf(7, 7.px)
         var edges = 0
         if (p.x < inset + zone) edges = edges or WEST
-        if (p.x >= frame.width - inset - zone) edges = edges or EAST
+        if (p.x >= window.width - inset - zone) edges = edges or EAST
         if (p.y < inset + zone) edges = edges or NORTH
-        if (p.y >= frame.height - inset - zone) edges = edges or SOUTH
+        if (p.y >= window.height - inset - zone) edges = edges or SOUTH
         return edges
     }
 
     private fun resizeTo(pointer: Point) {
         val dx = pointer.x - startPointer.x
         val dy = pointer.y - startPointer.y
-        val min = frame.minimumSize ?: Dimension(0, 0)
+        val min = window.minimumSize ?: Dimension(0, 0)
         var x = startBounds.x
         var y = startBounds.y
         var w = startBounds.width
@@ -218,7 +321,7 @@ private class ResizeHandler(private val frame: JFrame) : AWTEventListener {
             if (dragEdges and NORTH != 0 && dragEdges and SOUTH == 0) y -= (min.height - h)
             h = min.height
         }
-        frame.bounds = Rectangle(x, y, w, h)
+        window.bounds = Rectangle(x, y, w, h)
     }
 
     private fun updateCursor(src: Component, p: Point, maximized: Boolean) {
@@ -368,7 +471,7 @@ private class TrafficButton(
             val d = minOf(width, height)
             val x = (width - d) / 2
             val y = (height - d) / 2
-            val fill = if (windowActive) color else if (com.formdev.flatlaf.FlatLaf.isLafDark()) Color(0x5A5A5E) else Color(0xD8D8DC)
+            val fill = if (isEnabled && windowActive) color else if (com.formdev.flatlaf.FlatLaf.isLafDark()) Color(0x5A5A5E) else Color(0xD8D8DC)
             g2.color = fill
             g2.fillOval(x, y, d, d)
             // Token inset ring: inset 0 0 0 0.5px rgb(0 0 0 / 0.14)
@@ -415,7 +518,9 @@ class MacTitleBar(
     title: String,
     private val onClose: () -> Unit,
     private val onMinimize: () -> Unit,
-    private val onZoomToggle: () -> Unit
+    private val onZoomToggle: () -> Unit,
+    minimizeEnabled: Boolean = true,
+    zoomEnabled: Boolean = true
 ) : JPanel() {
 
     private val closeBtn = TrafficButton(Color(0xFF5F57), TrafficGlyph.CLOSE, I8N.text("LBL_CLOSE")) { onClose() }
@@ -427,6 +532,8 @@ class MacTitleBar(
     init {
         layout = BoxLayout(this, BoxLayout.X_AXIS)
         isOpaque = false
+        minimizeBtn.isEnabled = minimizeEnabled
+        zoomBtn.isEnabled = zoomEnabled
         border = ScaledEmptyBorder(10, 4, 8, 8)
         titleLabel.font = (UIManager.getFont("Label.font") ?: titleLabel.font).deriveFont(Font.BOLD)
         titleLabel.foreground = UIManager.getColor("Label.foreground")
@@ -489,6 +596,11 @@ class MacTitleBar(
             zoomBtn.repaint()
         }
 
+    /** Updates the displayed title (windows that rewrite their title as they work). */
+    fun setTitleText(newTitle: String) {
+        titleLabel.text = newTitle
+    }
+
     /** Re-reads theme-owned colors after a live theme switch. */
     fun refreshTheme() {
         titleLabel.foreground = UIManager.getColor("Label.foreground")
@@ -497,10 +609,10 @@ class MacTitleBar(
     }
 
     /**
-     * Header dragging: pressing anywhere on the bar (except the lights) moves [frame];
+     * Header dragging: pressing anywhere on the bar (except the lights) moves [window];
      * double-click toggles zoom. A no-op while maximized, like a native title bar.
      */
-    fun attachDrag(frame: JFrame) {
+    fun attachDrag(window: Window) {
         // Every descendant except the traffic lights drags the window — including the
         // horizontal glue, which otherwise swallows presses over the empty bar area.
         val targets = mutableListOf<JComponent>()
@@ -514,10 +626,10 @@ class MacTitleBar(
             t.addMouseListener(object : MouseAdapter() {
                 override fun mousePressed(e: MouseEvent) {
                     if (e.button != MouseEvent.BUTTON1) return
-                    if (SwingUtilities.windowForComponent(t) === frame &&
-                        frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
-                    ) return
-                    dragOffset = Point(e.locationOnScreen.x - frame.x, e.locationOnScreen.y - frame.y)
+                    val maximized = (window as? Frame)
+                        ?.let { it.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH } == true
+                    if (maximized) return
+                    dragOffset = Point(e.locationOnScreen.x - window.x, e.locationOnScreen.y - window.y)
                 }
 
                 override fun mouseClicked(e: MouseEvent) {
@@ -527,9 +639,11 @@ class MacTitleBar(
             t.addMouseMotionListener(object : MouseAdapter() {
                 override fun mouseDragged(e: MouseEvent) {
                     val off = dragOffset ?: return
-                    if (frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH) return
+                    val maximized = (window as? Frame)
+                        ?.let { it.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH } == true
+                    if (maximized) return
                     val p = e.locationOnScreen
-                    frame.setLocation(p.x - off.x, p.y - off.y)
+                    window.setLocation(p.x - off.x, p.y - off.y)
                 }
             })
         }

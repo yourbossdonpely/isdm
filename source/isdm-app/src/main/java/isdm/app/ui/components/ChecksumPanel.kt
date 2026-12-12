@@ -539,5 +539,6 @@ class ChecksumWindow(file: File, source: ChecksumSource?, near: Window?) : JFram
         addWindowListener(object : WindowAdapter() {
             override fun windowClosed(e: WindowEvent) = panel.cancel()
         })
+        GlassFrame.installDialog(this)
     }
 }

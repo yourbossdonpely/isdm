@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.utils.ScaledEmptyBorder
@@ -86,6 +88,7 @@ class ShutdownCountdownWindow private constructor(private val seconds: Int) : JD
         // Room for the longest count without the window resizing as it ticks down.
         minimumSize = size
         setLocationRelativeTo(mainWindowOnScreen())
+        GlassFrame.installDialog(this)
     }
 
     private fun updateMessage() {

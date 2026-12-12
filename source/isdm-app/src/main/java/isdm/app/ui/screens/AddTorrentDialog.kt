@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import isdm.app.AppContext
 import isdm.app.I8N.text
@@ -170,6 +172,7 @@ class AddTorrentDialog(near: Window?, initial: String?) : JFrame() {
         sourceChanged()
         // An empty field is no change for sourceChanged: Download starts disabled here.
         updateButtons()
+        GlassFrame.installDialog(this)
     }
 
     private fun initUI() {

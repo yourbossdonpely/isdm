@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ScheduleEntry
@@ -101,6 +103,7 @@ class ScheduleWindow(parent: Window, private val downloadId: Long, modal: Boolea
         //isResizable = false
         size = scaledSize(500, 460)
         setLocationRelativeTo(parent)
+        GlassFrame.installDialog(this)
     }
 
     private fun initUI() {

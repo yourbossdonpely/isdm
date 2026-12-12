@@ -1,5 +1,8 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+import isdm.app.ui.components.MacTitleBar
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.torrent.PeerText
@@ -480,6 +483,7 @@ private fun ratio(up: Long, down: Long) = if (down > 0) up.toFloat() / down else
  * The size of the Properties dialog. An independent frame, one per torrent.
  */
 class TorrentPropertiesWindow(near: Window?, private val id: Long) : JFrame() {
+    private var glassTitleBar: MacTitleBar? = null
     private val lblName = JLabel(" ").apply { font = font.deriveFont(Font.BOLD, font.size2D + 2f) }
     private val lblStatus = JLabel(" ")
     private val pieceBar = PieceBarView(10)
@@ -524,6 +528,7 @@ class TorrentPropertiesWindow(near: Window?, private val id: Long) : JFrame() {
         addWindowListener(object : WindowAdapter() {
             override fun windowClosed(e: WindowEvent) = poller.stop()
         })
+        glassTitleBar = GlassFrame.installDialog(this)
         poller.start()
     }
 
@@ -534,6 +539,7 @@ class TorrentPropertiesWindow(near: Window?, private val id: Long) : JFrame() {
         val rec = record() ?: return dispose()
         lblName.text = rec.fileName
         title = rec.fileName
+        glassTitleBar?.setTitleText(title)
         lblStatus.text = torrentStatusText(rec)
         pieceBar.pieces = d?.pieces
         pieceBar.complete = rec.status == RecordStatus.FINISHED
@@ -567,6 +573,10 @@ class TorrentPropertiesWindow(near: Window?, private val id: Long) : JFrame() {
  * Seeding: Stop seeding in place of Pause, the ratio in place of the time left. Failed: Close.
  */
 class TorrentProgressWindow(private val id: Long) : JFrame() {
+    private var glassTitleBar: MacTitleBar? = null
+
+    /** Height the glass chrome added, so [setMore] keeps its absolute heights consistent. */
+    private var glassExtraH = 0
     private val prg = CircularProgress().apply {
         value = 0
         preferredSize = scaledSize(80, 80)
@@ -644,6 +654,8 @@ class TorrentProgressWindow(private val id: Long) : JFrame() {
 
             override fun windowClosed(e: WindowEvent) = poller.stop()
         })
+        glassTitleBar = GlassFrame.installDialog(this)
+        glassExtraH = height - (if (tabsHolder.isVisible) BASE_HEIGHT + MORE_HEIGHT else BASE_HEIGHT).px
         poller.start()
     }
 
@@ -651,7 +663,7 @@ class TorrentProgressWindow(private val id: Long) : JFrame() {
     private fun setMore(on: Boolean, remember: Boolean) {
         tabsHolder.isVisible = on
         btnMore.text = text(if (on) "TW_LESS" else "TW_MORE")
-        setSize(width, (if (on) BASE_HEIGHT + MORE_HEIGHT else BASE_HEIGHT).px)
+        setSize(width, (if (on) BASE_HEIGHT + MORE_HEIGHT else BASE_HEIGHT).px + glassExtraH)
         validate()
         if (remember) AppContext.config.torrentProgressMore = on
     }
@@ -675,6 +687,7 @@ class TorrentProgressWindow(private val id: Long) : JFrame() {
         val seeding = TorrentRowText.isSeeding(rec)
         val pct = if (rec.status == RecordStatus.FINISHED) 100 else rec.progress
         title = "[ $pct% ] ${rec.fileName}"
+        glassTitleBar?.setTitleText(title)
         lblFileName.text = rec.fileName
         lblFileName.toolTipText = rec.fileName
         lblStat.text = torrentStatusText(rec)

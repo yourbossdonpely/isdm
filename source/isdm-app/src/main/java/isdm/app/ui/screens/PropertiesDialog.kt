@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.components.AppTheme
@@ -177,6 +179,7 @@ class PropertiesDialog(private val owner: Window?, ent: DbRecord) : JDialog(owne
 //            minOf(maxOf(height, 240), 480)
 //        )
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 
     private fun addHeadersSection(panel: JPanel, firstRow: Int) {

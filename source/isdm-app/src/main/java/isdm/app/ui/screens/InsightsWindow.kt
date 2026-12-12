@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.insights.BigFile
@@ -120,6 +122,7 @@ class InsightsWindow : JFrame() {
                 timer.stop()
             }
         })
+        GlassFrame.installDialog(this)
     }
 
     private fun statValue(color: Color) = JLabel("–").apply {

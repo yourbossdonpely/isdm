@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.ui.components.CappedComboBox
@@ -92,6 +94,7 @@ class ChangeFolderDialog(owner: Window?, private val record: DbRecord) : JDialog
         pack()
         size = Dimension(maxOf(width, 520.px), height)
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 
     private fun selectedFolder(): String = cmbFolder.selectedItem as? String ?: AppContext.config.defaultDownloadFolder

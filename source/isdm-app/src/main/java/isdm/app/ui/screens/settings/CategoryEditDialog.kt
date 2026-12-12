@@ -1,5 +1,7 @@
 package isdm.app.ui.screens.settings
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N
 import isdm.app.displayName
@@ -183,6 +185,7 @@ class CategoryEditDialog(
         // Never taller than the main window (or the screen); wide enough for a folder path.
         size = Dimension(maxOf(width, 520.px), minOf(height, dialogHeight(height)))
         setLocationRelativeTo(parent)
+        GlassFrame.installDialog(this)
     }
 
     /** A two-line pattern box (one pattern per line) that scrolls beyond that. */

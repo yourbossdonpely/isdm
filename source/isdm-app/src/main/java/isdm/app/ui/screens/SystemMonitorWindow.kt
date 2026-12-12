@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.I8N.text
 import isdm.app.monitor.ProcessEntry
 import isdm.app.monitor.ProcessSampler
@@ -107,6 +109,7 @@ class SystemMonitorWindow : JFrame() {
                 timer.stop()
             }
         })
+        GlassFrame.installDialog(this)
     }
 
     /** Full-width 3px strip in a page's accent color. */

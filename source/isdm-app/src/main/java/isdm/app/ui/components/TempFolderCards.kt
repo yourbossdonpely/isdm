@@ -22,11 +22,14 @@ import javax.swing.JPanel
  *
  * @param fitMain sizes the dialog for the form, as it does when it first opens.
  * @param onSaved runs after the user saved a new temp folder, back on the form.
+ * @param onTitleChanged runs after the dialog title swaps to the temp card and back, so a
+ * custom title bar (frameless glass) can follow it.
  */
 class TempFolderCards(
     private val dialog: JDialog,
     private val fitMain: () -> Unit,
     private val onSaved: () -> Unit,
+    private val onTitleChanged: (String) -> Unit = {},
 ) {
     private val layout = VisibleCardLayout()
     private val cards = JPanel(layout)
@@ -50,6 +53,7 @@ class TempFolderCards(
         layout.show(cards, TEMP)
         showingTemp = true
         dialog.title = text("LBL_TEMP_FOLDER")
+        onTitleChanged(dialog.title)
         dialog.rootPane.defaultButton = panel.okButton
         fit { fitCard() }
         panel.focusField()
@@ -59,6 +63,7 @@ class TempFolderCards(
         layout.show(cards, FORM)
         showingTemp = false
         dialog.title = formTitle
+        onTitleChanged(dialog.title)
         dialog.rootPane.defaultButton = formDefaultButton
         fit(fitMain)
         if (saved) onSaved()

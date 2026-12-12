@@ -1,5 +1,7 @@
 package isdm.app.ui.screens.settings
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.CommandRule
 import isdm.app.I8N
 import isdm.app.ui.components.MessageBox
@@ -86,6 +88,7 @@ class CommandRuleDialog(parent: Window, private val existing: CommandRule?) : JD
         pack()
         size = Dimension(maxOf(width, 560.px), height)
         setLocationRelativeTo(parent)
+        GlassFrame.installDialog(this)
     }
 
     /** Muted two-column list: each placeholder and what it becomes, then the no-placeholder rule. */

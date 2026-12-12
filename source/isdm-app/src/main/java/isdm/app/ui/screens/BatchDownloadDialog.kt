@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import isdm.app.AppContext
 import isdm.app.BatchRequest
@@ -270,6 +272,7 @@ class BatchDownloadDialog(near: Window?, private val request: BatchRequest) : JF
             useKnownTracks(addMissing = false)
             grouping.videos.forEach { startProbes(it) }
         }
+        GlassFrame.installDialog(this)
     }
 
     // ---- videos played as separate tracks ----

@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import isdm.app.AppContext
 import isdm.app.I8N.text
 import isdm.app.utils.ScaledEmptyBorder
@@ -95,6 +97,7 @@ class ClearDownloadsDialog(owner: Window?) : JDialog(owner, text("CLR_TITLE"), M
         pack()
         minimumSize = Dimension(420.px, height)
         setLocationRelativeTo(owner)
+        GlassFrame.installDialog(this)
     }
 
     private fun criteria() = ClearCriteria(

@@ -1,5 +1,7 @@
 package isdm.app.ui.screens
 
+import isdm.app.ui.components.GlassFrame
+
 import com.formdev.flatlaf.FlatClientProperties
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import isdm.app.AppContext
@@ -61,6 +63,7 @@ class NewDownloadWindow : JDialog(null as Window?) {
     private lateinit var lbAddress: JLabel
     private lateinit var storageStatus: StorageStatusLabel
     private lateinit var tempFolderCards: TempFolderCards
+    private var glassTitleBar: isdm.app.ui.components.MacTitleBar? = null
     private lateinit var lblPreflight: JLabel
 
     /** The size the one-byte server probe learned for [probedUrl], when it learned one. */
@@ -72,10 +75,14 @@ class NewDownloadWindow : JDialog(null as Window?) {
     init {
         initUI()
         // After the form is built: its content pane becomes the first card.
-        tempFolderCards = TempFolderCards(this, fitMain = ::adjustSize, onSaved = { storageStatus.refreshNow() })
+        tempFolderCards = TempFolderCards(
+            this, fitMain = ::adjustSize, onSaved = { storageStatus.refreshNow() },
+            onTitleChanged = { glassTitleBar?.setTitleText(it) }
+        )
         attachUrlChangeListener()
         attachFileNameChangeListener()
         defaultCloseOperation = DISPOSE_ON_CLOSE
+        glassTitleBar = GlassFrame.installDialog(this)
     }
 
     private fun initUI() {
