@@ -7,8 +7,8 @@
 > in `README.md` ("Build log" section) which points here.
 
 Desktop scope: **Windows, macOS, Linux only** (mobile removed).
-Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `10.0.1`).
-Latest release tag: `v10.0.1-isdm` (published on GitHub; earlier: `v10.0.0-isdm`, `v9.2.4-isdm`, `v9.2.3-isdm`, `v9.2.2-isdm`,
+Engine version comes from the jar's `app-version.json` (`currentVersion`, currently `10.1.0`).
+Latest release tag: `v10.1.0-isdm` (published on GitHub; earlier: `v10.0.1-isdm`, `v10.0.0-isdm`, `v9.2.4-isdm`, `v9.2.3-isdm`, `v9.2.2-isdm`,
 `v9.2.1-isdm`, `v9.2.0-isdm`, `v0.4.0-isdm`, `v0.3.0-isdm`, `v0.2.0-isdm`, `v0.1.0-isdm`).
 Session handoff (state, decisions, and pending work from the 2026-12-10 investigation):
 [`docs/HANDOFF-2026-12-10.md`](../docs/HANDOFF-2026-12-10.md).

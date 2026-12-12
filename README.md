@@ -14,8 +14,8 @@
   <img src="https://img.shields.io/badge/UI-gold%20%2B%20black-black?style=flat-square" alt="Gold UI"/>
 </p>
 
-> **Status:** v10.0.1 published — update checker fixed (no more false "up to date"),
-> self-update now downloads itself behind the bottom bar and asks to restart.
+> **Status:** v10.1.0 published — frosted-glass redesign, progress fills behind
+> the status words, and a Light/Dark toggle in the top bar.
 > Installers remain unsigned for now (see `docs/SIGNING.md`).
 > Desktop only (Windows / macOS / Linux); mobile was removed from scope.
 > Next: `v10.0.0` stable with signed installers ([plan](docs/V1-RELEASE-PLAN.md),
@@ -130,7 +130,7 @@ Read that file first before touching any build/packaging work, and append to it 
 
 ## Releases
 
-Latest `v10.0.1-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.0.1-isdm
+Latest `v10.1.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.1.0-isdm
 (Full set: Windows `.msi`, macOS `.dmg` for Apple Silicon and Intel — both built by CI,
 Linux `.deb` / `.rpm` / Arch / `.tar.gz` / `.flatpak`, `SHA256SUMS.txt`, Chrome + Firefox
 extension zips. The portable `isdm-app.jar` is also attached: it is an *advanced* option

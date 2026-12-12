@@ -5,6 +5,8 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ## [Unreleased]
 
+## [v10.1.0-isdm] - 2026-12-12 — glass redesign, filling progress, theme toggle
+
 ### Added
 
 - **Glass redesign:** frosted light/dark themes translated from the NetMonitor

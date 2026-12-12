@@ -22,7 +22,7 @@ continues at 10. See "Version story".)
 ## Version story
 
 Single source of truth: `currentVersion` in
-`source/isdm-app/src/main/resources/app-version.json` (now `10.0.1`). It feeds
+`source/isdm-app/src/main/resources/app-version.json` (now `10.1.0`). It feeds
 the DMG name, deb/rpm/Arch versions, the Windows kit, the MSI `Version`,
 the About dialog, the torrent peer-id, and the extension handshake.
 
