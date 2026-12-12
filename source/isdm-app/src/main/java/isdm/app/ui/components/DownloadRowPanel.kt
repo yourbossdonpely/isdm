@@ -1,5 +1,6 @@
 package isdm.app.ui.components
 
+import isdm.app.AppMain
 import isdm.app.I8N.text
 import isdm.app.ui.screens.moveText
 import isdm.app.ui.screens.retryAtText
@@ -194,6 +195,23 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
         root.border = ScaledEmptyBorder(0, 5, 5, 5)
 
         this.buttonContainer = buttonContainer
+
+        // Colors below are captured once at construction; a live theme switch must re-read them.
+        AppMain.addThemeChangeListener { refreshTheme() }
+    }
+
+    /** Re-reads the theme colors and button icons captured in `init` after a live theme switch. */
+    fun refreshTheme() {
+        root.background = AppTheme.listBackground
+        lblTitle.foreground = AppTheme.listTitle
+        lblInfo.foreground = if (selected) AppTheme.listSelectedInfoForeground else AppTheme.listInfoForeground
+        prg.foreground = AppTheme.goldGlow
+        prg.background = AppTheme.progressTrack
+        iconBadge.background = AppTheme.tile(tileHue).background
+        iconCache.clear()
+        val color = if (selected) AppTheme.listSelectedButtonColor else AppTheme.listButtonColor
+        for ((btn, glyph) in buttonGlyphs) btn.icon = tileIcon(glyph, color)
+        root.repaint()
     }
 
     /**
@@ -220,6 +238,7 @@ class DownloadRowPanel(val root: JPanel = JPanel()) {
     var selected: Boolean = false
         set(value) {
             field = value
+            lblTitle.font = lblTitle.font.deriveFont(if (value) Font.BOLD else Font.PLAIN)
             lblInfo.foreground = if (value) AppTheme.listSelectedInfoForeground else AppTheme.listInfoForeground
             lblProgress.onSelection = value
             val color = if (value) AppTheme.listSelectedButtonColor else AppTheme.listButtonColor

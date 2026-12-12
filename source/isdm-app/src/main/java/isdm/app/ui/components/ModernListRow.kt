@@ -134,6 +134,7 @@ class ModernListRow(
     }
 
     private fun updateLabelText(ent: DbRecord, isSelected: Boolean) {
+        row.selected = isSelected
         // In selection mode the tile turns accent so the white check boxes stay visible.
         if (isSelected || table.selectedRowCount > 0) {
             iconBadge.background = AppTheme.accent
@@ -146,7 +147,8 @@ class ModernListRow(
 
     private fun getComp(table: JTable?, value: DbRecord?, isSelected: Boolean): Component {
         value?.let { updateLabelText(it, isSelected) }
-        table?.let { row.root.background = it.background }
+        // Selected rows take the selection tint, so the current item reads at a glance.
+        row.root.background = if (isSelected) AppTheme.listSelectionBackground else AppTheme.listBackground
         return row.root
     }
 

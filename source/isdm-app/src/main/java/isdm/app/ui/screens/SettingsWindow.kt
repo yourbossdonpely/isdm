@@ -1,6 +1,7 @@
 package isdm.app.ui.screens
 
 import isdm.app.AppContext
+import isdm.app.AppMain
 import isdm.app.ConfigSnapshot
 import isdm.app.I8N.text
 import isdm.app.ui.screens.settings.AdvancedConfigPanel
@@ -181,6 +182,7 @@ class SettingsWindow : JFrame() {
 
     fun save() {
         val config = AppContext.config
+        val themeBefore = config.theme
         val beforeWrite = ConfigSnapshot.of(config)
         generalPanel.save()
         downloadsPanel.save()
@@ -191,6 +193,9 @@ class SettingsWindow : JFrame() {
         advancedConfigPanel.save()
         loaded?.keepChangedElsewhere(config, beforeWrite)
         config.save()
+        // Theme applies live (unlike UI scale/language, which still restart): swap the LaF
+        // now so every open window, this one included, follows the new mode at once.
+        if (config.theme != themeBefore) AppMain.applyThemeLive(config.theme)
         // The browser-monitor panel writes the three fields the extension gates capture on -
         // fileExtensions, videoExtensions and blockedHosts - so publish after persisting rather
         // than leaving the extension on stale config until the next watchdog /sync. Fired for any

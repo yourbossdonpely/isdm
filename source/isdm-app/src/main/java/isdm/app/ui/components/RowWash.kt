@@ -27,10 +27,10 @@ class RowWashPanel : JPanel() {
         g2.color = if (selected) AppTheme.listSelectionBackground else AppTheme.listHoverBackground
         g2.fillRoundRect(x, 0, width - 2 * x, h, arc, arc)
         if (selected) {
-            // Gold card dressing: a 3px accent bar down the card's left side plus a 1px
-            // top highlight between the rounded corners.
+            // Accent bar down the card's left side plus a 1px top highlight between the
+            // rounded corners: the selection must read at a glance (owner, 2026-12-12).
             g2.color = AppTheme.selectionEdge
-            val edge = 3.px
+            val edge = 4.px
             g2.fillRoundRect(x, 2.px, edge, h - 4.px, edge, edge)
             g2.fillRect(x + arc / 2, 0, width - 2 * x - arc, 1.px)
         }

@@ -123,7 +123,7 @@ class GeneralPanel : SettingsPanel() {
         add(
             settingsSection(
                 I8N.text("SETTINGS_SEC_APPEARANCE"),
-                settingsFullRow(I8N.text("MSG_THEME"), I8N.text("MSG_RESTART_NEEDED"), optTheme),
+                settingsFullRow(I8N.text("MSG_THEME"), null, optTheme),
                 settingsRow(I8N.text("UI_SIZE"), I8N.text("UI_SIZE_SUB") + "\n" + I8N.text("MSG_RESTART_NEEDED"), cmbUiScale),
                 settingsFullRow(I8N.text("LIST_MODE"), I8N.text("LIST_MODE_SUB"), optListMode),
                 settingsRow(I8N.text("MSG_LANG1"), I8N.text("MSG_LANG_SUB") + "\n" + I8N.text("MSG_RESTART_NEEDED"), cmbLang),

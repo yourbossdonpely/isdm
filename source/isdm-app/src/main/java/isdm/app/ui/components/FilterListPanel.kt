@@ -51,6 +51,10 @@ class FilterListPanel(
     /** The config's categories as the rows were last built from; the config listener compares against it. */
     private var shownCategories = emptyList<DownloadCategory>()
 
+    /** Captured-color labels refreshed by [refreshTheme] after a live theme switch. */
+    private val sectionLabels = mutableListOf<JLabel>()
+    private var stayLabel: JLabel? = null
+
     init {
         val stateFilterModel = DefaultListModel<FilterItem>()
         stateFilterList = sidebarList(stateFilterModel)
@@ -88,19 +92,15 @@ class FilterListPanel(
             add(sectionLabel(text("CAT_SECTION_TYPES")))
             add(catFilterList)
             border = ScaledEmptyBorder(14, 2, 14, 2)
-            isOpaque = true
-            background = AppTheme.sidebarBackground
+            // Transparent: the sidebar sits directly on the frosted glass panel.
+            isOpaque = false
         }
 
         jsp = JScrollPane(box).apply {
             border = BorderFactory.createEmptyBorder()
-            // The rows never fill the sidebar's height, so the viewport has to carry the
-            // same colour as the panel -- otherwise the strip below the last row shows the
-            // scroll pane's own background instead.
-            isOpaque = true
-            background = AppTheme.sidebarBackground
-            viewport.isOpaque = true
-            viewport.background = AppTheme.sidebarBackground
+            // Transparent like the panel behind it, so the strip below the last row is glass too.
+            isOpaque = false
+            viewport.isOpaque = false
         }
 
         // The "Stay in touch" link stays pinned below the lists rather than scrolling with them.
@@ -108,7 +108,7 @@ class FilterListPanel(
             add(jsp, BorderLayout.CENTER)
             add(stayInTouchLink(), BorderLayout.SOUTH)
             border = MatteBorder(0, 0, 0, 1, AppTheme.sidebarBorder)
-            background = AppTheme.sidebarBackground
+            isOpaque = false
         }
 
         stateFilterList.selectedIndex = 0
@@ -250,6 +250,29 @@ class FilterListPanel(
         foreground = AppTheme.sidebarSection
         alignmentX = 0f
         border = ScaledEmptyBorder(0, 18, 8, 10)
+        sectionLabels += this
+    }
+
+    /** Re-reads every color/icon captured at construction after a live theme switch. */
+    fun refreshTheme() {
+        root.border = MatteBorder(0, 0, 0, 1, AppTheme.sidebarBorder)
+        for (label in sectionLabels) label.foreground = AppTheme.sidebarSection
+        stayLabel?.foreground = AppTheme.sidebarForeground
+        val model = stateFilterList.model as? DefaultListModel<FilterItem>
+        if (model != null) {
+            for (i in 0 until model.size()) {
+                val item = model.get(i) as? FilterItem.State ?: continue
+                val (line, fill) = when (item.state) {
+                    FilterState.All -> RemixIcon.ARROW_DOWN_CIRCLE_LINE to RemixIcon.ARROW_DOWN_CIRCLE_FILL
+                    FilterState.Incomplete -> RemixIcon.PROGRESS_2_LINE to RemixIcon.PROGRESS_2_FILL
+                    FilterState.Completed -> RemixIcon.CHECKBOX_CIRCLE_LINE to RemixIcon.CHECKBOX_CIRCLE_FILL
+                }
+                model.set(i, item.copy(icon = makeIcon(line, false), selectedIcon = makeIcon(fill, true)))
+            }
+        }
+        // Category dots are baked with the old theme's hues; rebuild preserves the selection.
+        reloadCategories()
+        repaint()
     }
 
     /**
@@ -262,6 +285,7 @@ class FilterListPanel(
             font = font.deriveFont(Font.BOLD, font.size2D - 1f)
             foreground = AppTheme.sidebarForeground
         }
+        stayLabel = label
         val card = JPanel(BorderLayout(8.px, 0)).apply {
             isOpaque = false
             border = ScaledEmptyBorder(9, 8, 9, 10)

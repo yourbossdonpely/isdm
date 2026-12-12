@@ -2,12 +2,17 @@ package isdm.app.ui.screens
 
 import isdm.app.AppContext
 import isdm.app.AppContext.app
+import isdm.app.AppMain
 import isdm.app.I8N.text
 import isdm.app.ListSelectionMode
 import isdm.app.OS
 import isdm.app.ISDM_WINDOW_TITLE
 import isdm.app.ui.components.AppMenuHandler
 import isdm.app.ui.components.AppTheme
+import isdm.app.ui.components.GlassFrame
+import isdm.app.ui.components.GlassHandle
+import isdm.app.ui.components.GlassPanel
+import isdm.app.ui.components.MacTitleBar
 import isdm.app.ui.components.AppToolBar
 import isdm.app.ui.components.AutoStartPanel
 import isdm.app.ui.components.FilterListPanel
@@ -52,8 +57,12 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
     private lateinit var filterPanel: FilterListPanel
     private val updatePanel = UpdatePanel()
     private val autoStartPanel = AutoStartPanel()
-    /** The banners at the bottom of the window, stacked. */
-    private val bannerStack = JPanel()
+    /** The banners at the bottom of the window, stacked (transparent over the glass panel). */
+    private val bannerStack = JPanel().apply { isOpaque = false }
+    private var glassHandle: GlassHandle? = null
+    private var glassPanel: GlassPanel? = null
+    private var macTitleBar: MacTitleBar? = null
+    private var splitPane: JSplitPane? = null
     /** EDT only. One "extension out of date" banner per browser, made when first needed. */
     private val extensionUpdatePanels = mutableMapOf<Browser, ExtensionUpdatePanel>()
     /** EDT only. The delayed update check of a hidden start, until it runs. */
@@ -64,12 +73,32 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
     init {
         title = ISDM_WINDOW_TITLE
         iconImages = windowIconImages
-        val os = detectOS()
-        if (os == OS.Windows) {
-            getRootPane().putClientProperty("JRootPane.titleBarBackground", AppTheme.sidebarBackground)
-        } else if (os == OS.MacOS) {
-            applyMacOSWindowCustomizations(image)
+        // Frameless frosted-glass window where the platform supports per-pixel translucency;
+        // the decorated OS frame (with its legacy title bar) only remains as the fallback.
+        glassHandle = GlassFrame.install(this)
+        if (glassHandle != null) {
+            val bar = MacTitleBar(
+                ISDM_WINDOW_TITLE,
+                onClose = { dispatchEvent(WindowEvent(this, WindowEvent.WINDOW_CLOSING)) },
+                onMinimize = { extendedState = extendedState or Frame.ICONIFIED },
+                onZoomToggle = { toggleZoom() }
+            )
+            bar.attachDrag(this)
+            glassHandle?.onZoomStateChanged = { zoomed -> bar.zoomed = zoomed }
+            macTitleBar = bar
+            addWindowListener(object : WindowAdapter() {
+                override fun windowGainedFocus(e: WindowEvent) { bar.windowActive = true }
+                override fun windowLostFocus(e: WindowEvent) { bar.windowActive = false }
+            })
+        } else {
+            val os = detectOS()
+            if (os == OS.Windows) {
+                getRootPane().putClientProperty("JRootPane.titleBarBackground", AppTheme.sidebarBackground)
+            } else if (os == OS.MacOS) {
+                applyMacOSWindowCustomizations(image)
+            }
         }
+        AppMain.addThemeChangeListener { refreshGlassSurfaces() }
 
         setWindowSizeAndPosition()
         initWindow()
@@ -184,37 +213,65 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         wireListView()
 
         listContainer = JPanel(BorderLayout()).apply {
-            background = AppTheme.listBackground
+            // Transparent: the list card sits on the glass panel behind it.
+            isOpaque = false
             add(listView.component)
         }
         val panel = JPanel(BorderLayout(10.px, 0)).apply {
             add(toolbar.component, BorderLayout.NORTH)
             add(listContainer)
             border = ScaledEmptyBorder(7, 0, 0, 0)
-            background = AppTheme.listBackground
+            isOpaque = false
         }
 
-        val splitPane = JSplitPane(JSplitPane.HORIZONTAL_SPLIT).apply {
+        splitPane = JSplitPane(JSplitPane.HORIZONTAL_SPLIT).apply {
             border = MatteBorder(1, 0, 0, 0, AppTheme.sidebarBorder)
             dividerLocation = 190.px
             leftComponent = filterPanel.component
             rightComponent = panel
-            background = AppTheme.listBackground
+            isOpaque = false
         }
-        // No top band: the glass panel itself carries the window (see docs/100X-era redesign,
-        // theme-design tokens in the FlatLaf properties).
-        add(splitPane, BorderLayout.CENTER)
-        add(bannerStack.apply {
+        // The glass panel is the window surface: macOS title bar (when frameless), then the
+        // sidebar/list split, then the banners — all over the frosted material.
+        val glass = GlassPanel(frameless = glassHandle != null)
+        glassPanel = glass
+        contentPane = glass
+        macTitleBar?.let { glass.add(it, BorderLayout.NORTH) }
+        glass.add(splitPane, BorderLayout.CENTER)
+        glass.add(bannerStack.apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
             add(autoStartPanel)
             add(updatePanel)
         }, BorderLayout.SOUTH)
+        // The window minimum follows the toolbar's measured minimums (190px sidebar + the
+        // buttons at their full labels + padding), so labels can never clip at any scale.
+        val toolbarMinW = toolbar.component.minimumSize.width
+        minimumSize = Dimension(maxOf(880.px, 190.px + toolbarMinW + 48.px), 400.px)
         // Picks up a change made in the settings or in Task Manager while ISDM was in the background.
         addWindowListener(object : WindowAdapter() {
             override fun windowActivated(e: WindowEvent) = autoStartPanel.refresh()
         })
 
         ToolTipManager.sharedInstance().initialDelay = 500
+    }
+
+    /** Green traffic light / title-bar double-click: maximize, or restore the normal size. */
+    private fun toggleZoom() {
+        if (!toolkit.isFrameStateSupported(Frame.MAXIMIZED_BOTH)) return
+        val maximized = extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+        extendedState = if (maximized) {
+            extendedState and Frame.MAXIMIZED_BOTH.inv()
+        } else {
+            extendedState or Frame.MAXIMIZED_BOTH
+        }
+    }
+
+    /** Colors/borders captured at construction, re-read after a live theme switch. */
+    private fun refreshGlassSurfaces() {
+        splitPane?.border = MatteBorder(1, 0, 0, 0, AppTheme.sidebarBorder)
+        if (::filterPanel.isInitialized) filterPanel.refreshTheme()
+        macTitleBar?.refreshTheme()
+        glassPanel?.repaint()
     }
 
     private fun createListView(filter: MainListViewFilter): DownloadListView =

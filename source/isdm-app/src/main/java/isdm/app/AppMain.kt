@@ -26,8 +26,11 @@ import isdm.core.util.Logger
 import isdm.manager.DownloadManager
 import java.awt.Insets
 import java.awt.RenderingHints
+import java.awt.Window
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.swing.JOptionPane
+import javax.swing.SwingUtilities
 import javax.swing.UIManager
 import javax.swing.plaf.FontUIResource
 import kotlin.system.exitProcess
@@ -161,5 +164,31 @@ object AppMain {
         // without this, the Java cup. A truly ownerless one (JDialog(null as Window?)) does not, and
         // sets windowIconImages itself (docs/windows-and-modality.md).
         JOptionPane.getRootFrame().iconImages = windowIconImages
+    }
+
+    /** Listeners run on the EDT after a live theme switch replaced the LaF (see [applyThemeLive]). */
+    private val themeChangeListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** Registers [listener] for live theme switches; it must re-read theme colors/styles it captured. */
+    fun addThemeChangeListener(listener: () -> Unit) {
+        themeChangeListeners.add(listener)
+    }
+
+    /**
+     * Switches light/dark right now, in this process: reinstalls the LaF for [theme] at the
+     * configured UI scale, updates every open window, then notifies listeners so surfaces that
+     * captured colors or styles at construction (pill buttons, glass panels) can refresh.
+     * EDT only. Startup still reads the saved config theme through [setupTheme].
+     */
+    @JvmStatic
+    fun applyThemeLive(theme: String) {
+        setupTheme(theme, AppContext.config.uiScale)
+        FlatLaf.updateUI()
+        for (window in Window.getWindows()) {
+            SwingUtilities.updateComponentTreeUI(window)
+            window.repaint()
+        }
+        for (listener in themeChangeListeners) runCatching(listener)
+            .onFailure { Logger.error("Theme switch refresh failed", it) }
     }
 }

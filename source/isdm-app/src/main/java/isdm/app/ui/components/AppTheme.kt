@@ -41,6 +41,11 @@ object AppTheme {
      */
     val accentText: Color get() = color("ISDM.accentText", "ISDM.accent")
 
+    /** Frosted panel material of the frameless main window (translucent; painted over the desktop). */
+    val glassPanel: Color get() = color("ISDM.glass.panelBackground", "ISDM.list.background")
+    /** Hairline around the glass panel (painted over the translucent material). */
+    val glassBorder: Color get() = color("ISDM.glass.borderColor", "ISDM.sidebar.borderColor")
+
     val pausedForeground: Color get() = color("ISDM.list.pausedForeground", "Label.foreground")
     val pausedBackground: Color get() = color("ISDM.list.pausedBackground", "Button.background")
     val failedForeground: Color get() = color("ISDM.list.failedForeground", "Actions.Red")

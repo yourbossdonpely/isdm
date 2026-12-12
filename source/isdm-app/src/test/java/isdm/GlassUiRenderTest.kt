@@ -15,6 +15,8 @@ import isdm.app.ui.components.AppTheme
 import isdm.app.ui.components.AppToolBar
 import isdm.app.ui.components.CircularProgress
 import isdm.app.ui.components.DownloadRowPanel
+import isdm.app.ui.components.MacTitleBar
+import isdm.app.ui.components.RoundedCardPanel
 import isdm.app.utils.ScaledEmptyBorder
 import isdm.core.downloaders.DownloadType
 import isdm.core.downloaders.TaskInfoDB
@@ -33,11 +35,12 @@ import javax.swing.JPanel
 import javax.swing.SwingUtilities
 
 /**
- * Visual regression render for the glass redesign: builds the real toolbar, real download
- * rows, and the real progress ring in each theme, lays them out, paints them to PNGs under
- * `target/ui-check/` (open them to judge by eye), and asserts the pixels that matter —
- * toolbar labels unclipped at narrow widths, the status fill actually painted behind the
- * "Downloading %" words, and the ring's filled wedge. Complements the manual smoke pass.
+ * Visual regression render for the glass redesign: builds the real macOS title bar, toolbar,
+ * real download rows, and the real progress ring in each theme, lays them out, paints them to
+ * PNGs under `target/ui-check/` (open them to judge by eye), and asserts the pixels that
+ * matter — traffic-light colors, toolbar labels unclipped at narrow widths (minimums sized
+ * from measured text), the status fill actually painted behind the "Downloading %" words,
+ * the ring's filled wedge, and the list card's rounded corners. Complements the smoke pass.
  */
 class GlassUiRenderTest {
 
@@ -99,7 +102,7 @@ class GlassUiRenderTest {
         }
     }
 
-    private class Rendered(val image: BufferedImage, val panel: JPanel, val buttons: Map<String, JButton>, val statusLabels: List<JLabel>)
+    private class Rendered(val image: BufferedImage, val panel: JPanel, val buttons: Map<String, JButton>, val statusLabels: List<JLabel>, val titleBar: MacTitleBar)
 
     private fun render(dark: Boolean): Rendered {
         var result: Rendered? = null
@@ -109,6 +112,12 @@ class GlassUiRenderTest {
             // panels to zero height, which is exactly the failure this harness must avoid.
             val panel = JPanel(null).apply { background = AppTheme.listBackground }
             var y = 10
+            val titleBar = MacTitleBar("ISDM", {}, {}, {})
+            val titleH = titleBar.preferredSize.height.coerceAtLeast(36)
+            titleBar.setBounds(12, y, 876, titleH)
+            panel.add(titleBar)
+            layoutDeep(titleBar)
+            y += titleH + 10
             val toolbar = AppToolBar({}, ActionListener {}, { _, _ -> }).apply { setMultiSelectView(false) }
             val toolbarH = toolbar.component.preferredSize.height.coerceAtLeast(36)
             toolbar.component.setBounds(12, y, 876, toolbarH)
@@ -150,7 +159,7 @@ class GlassUiRenderTest {
             val circleImg = BufferedImage(80, 80, BufferedImage.TYPE_INT_ARGB)
             circle.paint(circleImg.graphics)
             ImageIO.write(circleImg, "png", File(outDir, if (dark) "ring-dark.png" else "ring-light.png"))
-            result = Rendered(img, panel, findButtons(panel), statusLabels)
+            result = Rendered(img, panel, findButtons(panel), statusLabels, titleBar)
         }
         return result!!
     }
@@ -159,11 +168,32 @@ class GlassUiRenderTest {
         val r = render(dark)
         val mode = if (dark) "dark" else "light"
 
+        // Traffic lights paint their macOS colors (red/yellow/green), left to right.
+        val lights = mutableListOf<JButton>()
+        forEachComponent(r.titleBar) { comp -> if (comp is JButton) lights += comp }
+        assertTrue(lights.size == 3, "$mode: title bar must have 3 traffic lights, found ${lights.size}")
+        val img0 = r.image
+        fun pixelAt(comp: java.awt.Component): Int {
+            val p = SwingUtilities.convertPoint(comp.parent, comp.x + comp.width / 2, comp.y + comp.height / 2, r.panel)
+            return img0.getRGB(p.x.coerceIn(0, img0.width - 1), p.y.coerceIn(0, img0.height - 1))
+        }
+        val center = lights.map { pixelAt(it) }
+        fun rgb(argb: Int) = Triple((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
+        val (rr, rg, rb) = rgb(center[0]); val (yr, yg, yb) = rgb(center[1]); val (gr, gg, gb) = rgb(center[2])
+        assertTrue(rr > 200 && rg < 140 && rb < 140, "$mode: close light not red (r=$rr,g=$rg,b=$rb)")
+        assertTrue(yr > 200 && yg > 150 && yb < 110, "$mode: minimize light not yellow (r=$yr,g=$yg,b=$yb)")
+        assertTrue(gg > 150 && gr < 130 && gb < 130, "$mode: zoom light not green (r=$gr,g=$gg,b=$gb)")
+
         // Toolbar labels are never clipped, even when the window narrows.
         for (key in listOf("TOOL_DOWNLOAD", "TOOL_CLEAR", "TOOL_SORT", "TOOL_SETTINGS")) {
             val btn = r.buttons[key] ?: error("toolbar button $key missing in $mode")
             assertTrue(btn.width >= btn.preferredSize.width - 1,
                 "$mode: $key clipped at 900px (width ${btn.width} < preferred ${btn.preferredSize.width})")
+            val fm = btn.getFontMetrics(btn.font)
+            val needed = fm.stringWidth(btn.text ?: "") + (btn.icon?.iconWidth ?: 0) +
+                btn.iconTextGap + btn.insets.left + btn.insets.right
+            assertTrue(btn.minimumSize.width >= needed - 2,
+                "$mode: $key minimum ${btn.minimumSize.width} < measured label need $needed")
         }
         val tb = r.buttons["TOOL_DOWNLOAD"]!!.parent as Container
         tb.setSize(616, tb.height)
@@ -187,6 +217,19 @@ class GlassUiRenderTest {
         val blue = argb and 0xFF
         assertTrue(blue > 140 && blue > red + 50,
             "$mode: status fill pixel at fill edge is not blue (argb=${argb.toUInt().toString(16)}, label='${label.text}')")
+
+        // The list card clips to rounded corners: corner pixels stay transparent, center paints.
+        val cardImg = BufferedImage(300, 200, BufferedImage.TYPE_INT_ARGB)
+        SwingUtilities.invokeAndWait {
+            val card = RoundedCardPanel(java.awt.BorderLayout()).apply { background = java.awt.Color.RED }
+            card.setSize(300, 200)
+            card.paint(cardImg.graphics)
+        }
+        val cornerAlpha = (cardImg.getRGB(1, 1) ushr 24) and 0xFF
+        val centerArgb = cardImg.getRGB(150, 100)
+        assertTrue(cornerAlpha == 0, "$mode: rounded card corner must be transparent (alpha=$cornerAlpha)")
+        assertTrue(((centerArgb shr 16) and 0xFF) == 255 && ((centerArgb ushr 24) and 0xFF) == 255,
+            "$mode: rounded card center must paint its background (argb=${centerArgb.toUInt().toString(16)})")
     }
 
     @Test

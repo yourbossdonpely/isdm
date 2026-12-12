@@ -3,11 +3,10 @@ package isdm.app.ui.components
 import com.formdev.flatlaf.FlatClientProperties
 import com.formdev.flatlaf.FlatLaf
 import isdm.app.AppContext
+import isdm.app.AppMain
 import isdm.app.I8N.text
 import isdm.app.ui.screens.AboutDialog
 import isdm.app.ui.screens.SettingsWindow
-import isdm.app.utils.AppExit
-import isdm.app.utils.AppLauncher
 import isdm.app.utils.RemixIcon
 import isdm.app.utils.SingleWindows
 import isdm.app.utils.WEBSITE_HELP_URL
@@ -53,6 +52,8 @@ class AppToolBar(
     private val btnClear: JButton
     private val btnMenu: JButton
     private val btnDelete: JButton
+    /** Every labeled pill button, for style/width refresh after a live theme switch. */
+    private val pillButtons = mutableListOf<JButton>()
     // A plain panel, not a JToolBar: a real toolbar forces borderless tool-button styling,
     // which would make the glass pills invisible (seen in the first running screenshot).
     private val toolbar = JPanel().apply { layout = BoxLayout(this, BoxLayout.X_AXIS) }
@@ -141,7 +142,8 @@ class AppToolBar(
             add(btnDeleteGap)
             add(Box.createHorizontalGlue())
 
-            background = AppTheme.listBackground
+            // Transparent: the frosted glass panel behind the toolbar shows through.
+            isOpaque = false
         }
 
         val txtSearch = JTextField(12).apply {
@@ -168,6 +170,11 @@ class AppToolBar(
             add(btnMenu)
             add(Box.createRigidArea(scaledSize(12, 0)))
         }
+
+        pillButtons += listOf(btnNew, btnClear, btnDelete, btnSort, btnSettings, btnTheme, btnMenu)
+        // A live theme switch re-skins every button; pill styles and the theme button's
+        // label/icon are computed from the old theme, so refresh them when it happens.
+        AppMain.addThemeChangeListener { refreshAfterThemeChange() }
     }
 
     private fun createContextMenu(): JPopupMenu {
@@ -296,26 +303,52 @@ class AppToolBar(
     }
 
     /**
-     * Light/dark toggle: saves the opposite mode as an explicit theme (Settings' theme
-     * choice applies at startup, like the existing restart-needed note) and offers an
-     * immediate restart into it. Declining keeps the saved choice for the next launch.
+     * Light/dark toggle: saves the opposite mode as an explicit theme and applies it
+     * immediately in this process (see [AppMain.applyThemeLive]); the registered
+     * listener refreshes this toolbar's buttons. No restart, no prompt.
      */
     private fun toggleTheme() {
-        val darkNow = FlatLaf.isLafDark()
         val config = AppContext.config
-        config.theme = if (darkNow) "light" else "dark"
+        config.theme = if (FlatLaf.isLafDark()) "light" else "dark"
         config.save()
-        val targetLabel = text(if (darkNow) "TOOL_LIGHT" else "TOOL_DARK")
-        val window = SwingUtilities.windowForComponent(toolbar)
-        if (!MessageBox.confirm(window, "ISDM", String.format(text("MSG_THEME_SWITCH_RESTART"), targetLabel))) return
-        val cmd = AppLauncher.command()
-        if (cmd == null) {
-            Logger.error("ISDM", "Could not work out how to restart ISDM to switch theme")
-            return
+        AppMain.applyThemeLive(config.theme)
+    }
+
+    /** Rebuilds everything on these buttons that was computed from the previous theme. */
+    private fun refreshAfterThemeChange() {
+        val darkNow = FlatLaf.isLafDark()
+        val themeKey = if (darkNow) "TOOL_LIGHT" else "TOOL_DARK"
+        btnTheme.text = text(themeKey)
+        btnTheme.name = themeKey
+        btnTheme.icon = createIcon(if (darkNow) RemixIcon.SUN_FILL else RemixIcon.MOON_FILL, 16, CategoryStyle.neutralIcon())
+        btnTheme.toolTipText = text(themeKey)
+        btnTheme.accessibleContext.accessibleName = text(themeKey)
+        for (btn in pillButtons) {
+            btn.putClientProperty(FlatClientProperties.STYLE, pillStyle())
+            btn.updateUI()
+            fitButton(btn)
         }
-        runCatching { ProcessBuilder(cmd).start() }
-            .onSuccess { AppExit.exit() }
-            .onFailure { Logger.error("ISDM", "Could not restart ISDM to switch theme", it) }
+        toolbar.revalidate()
+        toolbar.repaint()
+    }
+
+    /**
+     * Sizes [btn] to its real label: measured text + icon + gap + margins, plus slack.
+     * The minimum tracks the measured width (recomputed on theme/font change), so the
+     * label can never clip inside the pill at any UI scale.
+     */
+    private fun fitButton(btn: JButton) {
+        val font = btn.font ?: UIManager.getFont("Button.font") ?: return
+        val fm = btn.getFontMetrics(font)
+        val label = btn.text ?: ""
+        val textW = if (label.isEmpty()) 0 else fm.stringWidth(label)
+        val iconW = btn.icon?.iconWidth ?: 0
+        val gap = if (textW > 0 && iconW > 0) btn.iconTextGap else 0
+        val insets = btn.insets ?: Insets(6.px, 14.px, 6.px, 14.px)
+        val width = textW + iconW + gap + insets.left + insets.right + 4.px
+        val height = btn.preferredSize.height
+        btn.minimumSize = Dimension(width, height)
+        if (btn.preferredSize.width < width) btn.preferredSize = Dimension(width, height)
     }
 
     private fun showSettings() {
@@ -376,11 +409,12 @@ class AppToolBar(
             // transparent toolbar button is invisible). Colors are the theme's own.
             putClientProperty("JButton.buttonType", "roundRect")
             putClientProperty(FlatClientProperties.STYLE, pillStyle())
-            iconTextGap = 10
+            iconTextGap = 8.px
             icon = createIcon(iconName, 16, iconColor)
-            margin = Insets(5, 5, 5, 5)
-            // Never shrink below the full label: a narrow window clips the search field first.
-            minimumSize = preferredSize
+            // Generous pill padding, so the label breathes inside the pill at any scale.
+            margin = Insets(6.px, 14.px, 6.px, 14.px)
+            // Never shrink below the measured full label: a narrow window clips the search first.
+            fitButton(this)
             addActionListener(callback)
         }
     }
@@ -390,7 +424,7 @@ class AppToolBar(
             putClientProperty("JButton.buttonType", "roundRect")
             putClientProperty(FlatClientProperties.STYLE, pillStyle())
             icon = createIcon(iconName, 16, iconColor)
-            margin = Insets(5, 5, 5, 5)
+            margin = Insets(6.px, 12.px, 6.px, 12.px)
             minimumSize = preferredSize
         }
     }

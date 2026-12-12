@@ -34,7 +34,9 @@ abstract class DownloadListBase(final override val filter: MainListViewFilter) :
     protected val table: JTable = JTable(model)
     protected val jsp: JScrollPane
     private val cardLayout = CardLayout()
-    private val cardPanel = JPanel(cardLayout).apply {
+    // Rounded card: the white list box clips to the card radius so its corners follow the
+    // window's curved edges instead of poking square over the glass.
+    private val cardPanel = RoundedCardPanel(cardLayout).apply {
         background = AppTheme.listBackground
     }
     private var editingRow = -1
