@@ -348,7 +348,19 @@ class AppToolBar(
     private fun pillStyle(): String {
         fun hex(c: Color) = "#%02X%02X%02X".format(c.red, c.green, c.blue)
         val bg = UIManager.getColor("Button.background") ?: Color.WHITE
-        val border = AppTheme.solidOverList(UIManager.getColor("Component.borderColor") ?: Color.GRAY)
+        // Strengthen the hairline toward the contrast pole so the pill reads at a glance
+        // in bright light too (the raw token border is 10% black/white — nearly invisible).
+        val base = AppTheme.solidOverList(UIManager.getColor("Component.borderColor") ?: Color.GRAY)
+        val lum = (0.299 * bg.red + 0.587 * bg.green + 0.114 * bg.blue) / 255.0
+        val border = if (lum > 0.5) {
+            Color((base.red * 0.72).toInt(), (base.green * 0.72).toInt(), (base.blue * 0.72).toInt())
+        } else {
+            Color(
+                base.red + ((255 - base.red) * 0.28).toInt(),
+                base.green + ((255 - base.green) * 0.28).toInt(),
+                base.blue + ((255 - base.blue) * 0.28).toInt(),
+            )
+        }
         return "arc: 999; background: ${hex(bg)}; borderColor: ${hex(border)}"
     }
 
