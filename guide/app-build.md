@@ -675,6 +675,54 @@ looked frozen at 0%.
 - Not released (owner did not ask this time). Still open: dialogs keep OS title
   bars (next consistency item), manual smoke pass, signing, store submissions.
 
+## 2026-12-12 — Frameless dialogs everywhere + v10.2.0 released (100x solo run, finished)
+
+- Owner asked for every remaining job: frameless dialogs, concentric polish
+  (real macOS diagonal zoom glyphs, uniform pacing, centered title bar), README
+  logo + five screenshots, everything committed, release published live.
+  Ran as a 100x solo run (`100x finish` accepted, asks 6/6; commits `e5307c7`,
+  `a01cc96`, bump `3707a43`).
+- **Dialogs:** shared `GlassFrame.installDialog` at the end of all 26 window
+  constructors (14 JFrame + 11 JDialog + HeaderEditDialog): content wrapped in
+  the GlassPanel, traffic-light bar (yellow/green dimmed where the window type
+  cannot minimize/zoom), accent band stripped, size grown by exactly the chrome
+  delta (content area preserved — first attempt ballooned Settings to 1606px via
+  max(window, preferred); fixed and recaptured at 812x564). Close dispatches
+  `WINDOW_CLOSING` only, respecting each dialog's close op (incl.
+  ClearDownloadsDialog's purge-time DO_NOTHING lock). Dynamic titles sync
+  (Progress/Torrent windows, TempFolderCards swaps). Verified: captures
+  (Settings/NewDownload/About/AddTorrent), modal drag +130/+65, open-dialog
+  theme switch (dialog-switch-dark.png), suites green.
+- **Polish (owner round 2):** GlassPanel border uniform 16px; list-card radius
+  14px = window 24px − 10px gap (concentric); zoom glyphs are Apple's diagonal
+  expand/contract arrows drawn as vectors (crisp at any DPI, no downloaded PNGs);
+  lights/title explicitly center-aligned.
+- **README:** logo first (transparent PNG, 140px), status/tagline/badges and the
+  gold-plan section corrected to the glass reality, new Screenshots section with
+  five fresh captures (`docs/screenshots/`: main light/dark, Settings, New
+  Download, Insights over a clean gradient; System Monitor shot dropped for
+  local paths).
+- **Automated smoke equivalents (harness, this run):** launch + main window ✓,
+  light/dark + live switch (incl. open Settings) ✓, settings save/persist via
+  config + dialogswitch ✓, update check ("Already up to date") ✓, monitor +
+  insights open ✓ (captures). Human-only items NOT done: double-click installed
+  app launch, real network video/torrent/batch downloads — they stay on the
+  owner's smoke pass (`docs/SMOKETEST.md` boxes left unticked, honestly).
+- **Release:** minor bump 10.1.0 → **10.2.0**, tag `v10.2.0-isdm`;
+  `release-check.sh` OK. Full suites on final code: **1,377 run, 0 failures**
+  (core 801, capture 75, manager 44, app 457); targeted 29/29. CI run
+  49040750494 (both DMGs + extension zips) green first try. Local MSI via
+  `build-bundle.ps1 -Type msi -SkipBuild`; Linux five via `build-linux.sh -s`.
+  Staged 10 files in `build/release-10.2.0/`, SHA256SUMS (10 entries), uploaded
+  one-per-`gh`-call, published, promoted with `make_latest=true` — API latest
+  returns v10.2.0-isdm. Verified by re-downloading MSI + arm64 DMG + sums:
+  MSI `8feb8789…`, DMG `85e1893b…`, both match. Assets (11): MSI, 5 Linux
+  packages, arm64 + x64 DMGs, both extension zips, sums.
+  https://github.com/yourbossdonpely/isdm/releases/tag/v10.2.0-isdm
+- Still open user-side (unchanged, need owner accounts): installer signing
+  certs/secrets, Chrome/Firefox store submissions, human smoke pass items
+  above, announce posts. Swing option-pane confirms stay decorated by design.
+
 ## 2026-12-10 — UI: filling progress, un-clipped toolbar, Light/Dark toggle
 
 - Row progress: `DownloadRowPanel.StatusLabel` gained `progressFill` — while a download
