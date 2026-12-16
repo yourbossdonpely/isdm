@@ -837,5 +837,30 @@ looked frozen at 0%.
   / `window-geometry-memory` / `window-placement-rules` (sampled, via the
   JUnit commands) each with a hand-seeded failing run in `verify/red/`;
   `AppInstance.kt` waived as one-line wiring to the tested helper.
-- Not released (owner did not ask). Still open user-side: signing, store
-  submissions, human smoke items, announce posts.
+- Not released at that point (owner had not asked yet); released same night (see next
+  entry) after the owner explicitly asked for commit + release.
+
+## 2026-12-16 — v10.3.0 released (11 assets, unsigned)
+
+- Minor bump 10.2.0 → **10.3.0**, tag `v10.3.0-isdm` (commit `b35ca19`);
+  `release-check.sh v10.3.0-isdm` OK. Full suite on the final code: **1,383 run,
+  0 failures** (core 795, capture 75, manager 44, app 469; 210 platform-skipped).
+- CI run 49925280508 (both macOS DMGs + Chrome/Firefox extension zips) green first
+  try, attaching to its draft-prerelease release as usual.
+- Local builds: Windows MSI via `build-bundle.ps1 -Type msi -SkipBuild` (WiX 7.0.1
+  prepended to PATH per the 10.0.1 lesson, unsigned — no `ISDM_SIGN_PFX`);
+  Linux deb/rpm/Arch/tar.gz/flatpak via `build-linux.sh -s` in Docker (Engine
+  29.10.2; Docker Desktop needed starting first — `Start-Process ...Docker
+  Desktop.exe`, daemon answered after ~45s).
+- Staged 10 files under release names in `build/release-10.3.0/` (CI assets
+  downloaded back first), `SHA256SUMS.txt` generated with 10 entries, uploaded
+  the six local installers + sums one file per `gh` call, published with
+  changelog notes, promoted with `gh api -X PATCH ... -f make_latest=true` —
+  API latest now returns v10.3.0-isdm.
+- Verified after publish by re-downloading the MSI + arm64 DMG + sums from the
+  live release into a fresh temp dir: MSI `691ba0fe…`, DMG `91bb329f…`, both
+  match SHA256SUMS. Assets (11): MSI, 5 Linux packages, arm64 + x64 DMGs, both
+  extension zips, sums.
+  https://github.com/yourbossdonpely/isdm/releases/tag/v10.3.0-isdm
+- Still open user-side: signing accounts/secrets, store submissions, manual GUI
+  smoke items on the new installers, announce posts.
