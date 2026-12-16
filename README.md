@@ -14,9 +14,10 @@
   <img src="https://img.shields.io/badge/UI-frosted%20glass-1D1D1F?style=flat-square" alt="Frosted glass UI"/>
 </p>
 
-> **Status:** v10.2.0 published — frameless frosted-glass windows with macOS
-> traffic lights on every screen, instant light/dark switching (no restart),
-> progress fills behind the status words, and toolbar labels that never clip.
+> **Status:** v10.3.0 published — starts without false port-8597 scares, denser
+> frosted glass readable over any wallpaper, and the window reopens exactly as
+> left (maximized, monitor, minimized). Frameless traffic-light windows on every
+> screen, instant light/dark switching (no restart).
 > Installers remain unsigned for now (see `docs/SIGNING.md`).
 > Desktop only (Windows / macOS / Linux); mobile was removed from scope.
 > Next: signed installers ([plan](docs/V1-RELEASE-PLAN.md),
@@ -153,7 +154,7 @@ Read that file first before touching any build/packaging work, and append to it 
 
 ## Releases
 
-Latest `v10.2.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.2.0-isdm
+Latest `v10.3.0-isdm`: https://github.com/yourbossdonpely/isdm/releases/tag/v10.3.0-isdm
 (Full set: Windows `.msi`, macOS `.dmg` for Apple Silicon and Intel — both built by CI,
 Linux `.deb` / `.rpm` / Arch / `.tar.gz` / `.flatpak`, `SHA256SUMS.txt`, Chrome + Firefox
 extension zips. The portable `isdm-app.jar` is also attached: it is an *advanced* option

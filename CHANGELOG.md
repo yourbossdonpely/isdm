@@ -5,6 +5,8 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ## [Unreleased]
 
+## [v10.3.0-isdm] - 2026-12-16 — port fix, denser glass, window memory
+
 ### Fixed
 
 - **False "another program is using port 8597" errors are gone.** A second launch
