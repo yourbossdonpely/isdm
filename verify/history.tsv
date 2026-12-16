@@ -38,3 +38,27 @@ ts	id	event	commit	hash	note	result
 2026-12-12T23:28:24Z	waived-source-isdm-app-src-main-java-isdm-app-ui-screens-videodownloaddialog-kt	waive	a01cc96		Glass/dialog wiring or rendering; verified by harness captures, Robot actions, and full suites	waived
 2026-12-12T23:28:25Z	waived-source-isdm-app-src-main-java-isdm-app-ui-screens-settings-categoryeditdialog-kt	waive	a01cc96		Glass/dialog wiring or rendering; verified by harness captures, Robot actions, and full suites	waived
 2026-12-12T23:28:25Z	waived-source-isdm-app-src-main-java-isdm-app-ui-screens-settings-commandruledialog-kt	waive	a01cc96		Glass/dialog wiring or rendering; verified by harness captures, Robot actions, and full suites	waived
+2026-12-16T22:10:49Z	single-instance-handover	add	d38181c	028d70aa0087a315	A bound-but-silent port holder is handed over to, a definitive foreign holder fails fast, and a forever-silent holder is reported after bounded patience	unchecked
+2026-12-16T22:10:49Z	window-geometry-memory	add	d38181c	2ec33a505ce87366	Restore applies saved bounds with maximized and minimized state, v1 files read with minimized off, unknown versions read as empty, and first-run defaults are seeded	unchecked
+2026-12-16T22:10:49Z	window-placement-rules	add	d38181c	476f4c42a47d09b9	A restored window always lands inside a work area, an unplugged monitor falls back to primary, and a moved screen keeps the corner offset	unchecked
+2026-12-16T22:10:56Z	waived-source-isdm-app-src-main-java-isdm-app-appinstance-kt	waive	d38181c		Wiring only: the one-line showAppWindow change calls the tested clearedIconified pure helper; verified by WindowGeometryTest plus full-suite compile	waived
+2026-12-16T22:16:29Z	single-instance-handover	run	d38181c	028d70aa0087a315	exit 1, 1 s	broken
+2026-12-16T22:16:30Z	window-geometry-memory	run	d38181c	2ec33a505ce87366	exit 1, 1 s	broken
+2026-12-16T22:16:31Z	window-placement-rules	run	d38181c	476f4c42a47d09b9	exit 1, 1 s	broken
+2026-12-16T22:16:56Z	window-placement-rules	run	d38181c	476f4c42a47d09b9	exit 1, 1 s	broken
+2026-12-16T22:17:27Z	single-instance-handover	amend	d38181c	028d70aa0087a315	was {"property":"A bound-but-silent port holder is handed over to, a definitive foreign holder fails fast, and a forever-silent holder is reported after bounded patience","covers":"source/isdm-app/src/main/java/isdm/integration/BrowserIntegration.kt","command":"mvn -f source/pom.xml -pl isdm-app -am -DskipTests=false '-Dtest=SingleInstanceTest' '-Dsurefire.failIfNoSpecifiedTests=false' test -B -o","level":"sampled"} evidence: single quotes do not group args under the cmd runner; double quotes work in both cmd and PowerShell	unchecked
+2026-12-16T22:17:27Z	window-geometry-memory	amend	d38181c	2ec33a505ce87366	was {"property":"Restore applies saved bounds with maximized and minimized state, v1 files read with minimized off, unknown versions read as empty, and first-run defaults are seeded","covers":"source/isdm-app/src/main/java/isdm/app/utils/WindowGeometry.kt","command":"mvn -f source/pom.xml -pl isdm-app -am -DskipTests=false '-Dtest=WindowGeometryTest' '-Dsurefire.failIfNoSpecifiedTests=false' test -B -o","level":"sampled"} evidence: same cmd-runner quoting fix	unchecked
+2026-12-16T22:17:27Z	window-placement-rules	amend	d38181c	476f4c42a47d09b9	was {"property":"A restored window always lands inside a work area, an unplugged monitor falls back to primary, and a moved screen keeps the corner offset","covers":"source/isdm-app/src/main/java/isdm/app/utils/WindowPlacement.kt","command":"mvn -f source/pom.xml -pl isdm-app -am -DskipTests=false '-Dtest=WindowPlacementTest' '-Dsurefire.failIfNoSpecifiedTests=false' test -B -o","level":"sampled"} evidence: same cmd-runner quoting fix	unchecked
+2026-12-16T22:17:36Z	single-instance-handover	run	d38181c	028d70aa0087a315	exit 0, 46.1 s	holds
+2026-12-16T22:18:22Z	window-geometry-memory	run	d38181c	2ec33a505ce87366	exit 0, 24.2 s	holds
+2026-12-16T22:18:46Z	window-placement-rules	run	d38181c	476f4c42a47d09b9	exit 0, 22.5 s	holds
+2026-12-16T22:22:09Z	single-instance-handover	run	d38181c	a98c599fc603b462	exit 1, 24.8 s	broken
+2026-12-16T22:22:55Z	window-geometry-memory	run	d38181c	cb2a2ed22286ba79	exit 1, 21.4 s	broken
+2026-12-16T22:23:33Z	window-placement-rules	run	d38181c	1e29cf410aaa70d7	exit 1, 20.7 s	broken
+2026-12-16T22:24:07Z	single-instance-handover	run	d38181c	028d70aa0087a315	exit 0, 25.3 s	holds
+2026-12-16T22:24:33Z	window-geometry-memory	run	d38181c	2ec33a505ce87366	exit 0, 21.9 s	holds
+2026-12-16T22:24:55Z	window-placement-rules	run	d38181c	476f4c42a47d09b9	exit 0, 20.5 s	holds
+2026-12-16T22:26:23Z	single-instance-handover	amend	d38181c	028d70aa0087a315	was {"property":"A bound-but-silent port holder is handed over to, a definitive foreign holder fails fast, and a forever-silent holder is reported after bounded patience","covers":"source/isdm-app/src/main/java/isdm/integration/BrowserIntegration.kt","command":"mvn -f source/pom.xml -pl isdm-app -am -DskipTests=false -Dtest=SingleInstanceTest -Dsurefire.failIfNoSpecifiedTests=false test -B -o","level":"sampled"} evidence: adversary review: the 8s patience bound belongs in the promise, since a slower starter still yields PortTaken	unchecked
+2026-12-16T22:26:23Z	single-instance-handover	run	d38181c	028d70aa0087a315	exit 0, 26.5 s	holds
+2026-12-16T22:30:43Z	window-placement-rules	run	d38181c	1e29cf410aaa70d7	exit 1, 20.9 s	broken
+2026-12-16T22:31:42Z	window-placement-rules	run	d38181c	476f4c42a47d09b9	exit 0, 21.3 s	holds

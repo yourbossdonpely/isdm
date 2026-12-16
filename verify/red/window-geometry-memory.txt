@@ -1,0 +1,18 @@
+# Seeded defect: decode() drops the minimized boolean instead of reading it (hand-planted; output below is the genuine verify run).
+$ mvn -f source/pom.xml -pl isdm-app -am -DskipTests=false -Dtest=WindowGeometryTest -Dsurefire.failIfNoSpecifiedTests=false test -B -o
+FAIL  window-geometry-memory. postcondition, sampled, exit 1
+    [ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+    [ERROR] -> [Help 1]
+    [ERROR] 
+    [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+    [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+    [ERROR] 
+    [ERROR] For more information about the errors and possible solutions, please read the following articles:
+    [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+    [ERROR] 
+    [ERROR] After correcting the problems, you can resume the build with the command
+    [ERROR]   mvn <args> -rf :isdm-app
+    WARNING: A restricted method in java.lang.foreign.SymbolLookup has been called
+    WARNING: java.lang.foreign.SymbolLookup::libraryLookup has been called by isdm.app.utils.win.Win32 in an unnamed module (file:/C:/dev/appbuilddev/isdm/source/isdm-app/target/classes/)
+    WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+    WARNING: Restricted methods will be blocked in a future release unless native access is enabled

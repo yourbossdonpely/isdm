@@ -144,4 +144,78 @@ class SingleInstanceTest {
             flush()
         }
     }
+
+    /**
+     * A first instance between bind() and serve(): the port is bound, so TCP accepts, but
+     * nothing answers until the UI is up. The second launch must wait it out and hand over,
+     * not report "another program".
+     */
+    @Test
+    fun startingInstanceThatIsSilentAtFirstIsHandedOverTo() {
+        val port = freePort()
+        val listener = ServerSocket().apply { bind(InetSocketAddress("127.0.0.1", port)) }
+        strays.add(listener)
+        Thread {
+            runCatching {
+                // First probe: accept and stay silent past its read timeout, like the
+                // pre-serve() backlog. Later probes are answered like a running ISDM.
+                listener.accept().use { Thread.sleep(2200) }
+                listener.accept().use { answerLikeXdm(it) }
+                listener.accept().use { answerShow(it) }
+            }
+        }.apply { isDaemon = true }.start()
+
+        assertEquals(BrowserIntegration.Acquired.AnotherInstance, BrowserIntegration.acquire(emptyArray(), port))
+    }
+
+    /**
+     * Patience for silent ports must not slow down a definitive answer: something that
+     * accepts and hangs up (or answers non-ISDM bytes) is foreign, and fails fast.
+     */
+    @Test
+    fun foreignHolderFailsFast() {
+        val port = freePort()
+        rudeListener(port)
+
+        val start = System.nanoTime()
+        val outcome = BrowserIntegration.acquire(emptyArray(), port)
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000
+
+        assertEquals(BrowserIntegration.Acquired.PortTaken, outcome)
+        assertTrue(elapsedMs < 6000, "a definitive foreign holder must fail fast, took ${elapsedMs}ms")
+    }
+
+    /**
+     * Patience is bounded: a holder that never answers (a silent foreign listener, not a
+     * starting ISDM) is still reported, after the patience window — never hung on forever.
+     */
+    @Test
+    fun silentForeverHolderIsReportedAfterPatience() {
+        val port = freePort()
+        val listener = ServerSocket().apply { bind(InetSocketAddress("127.0.0.1", port)) }
+        strays.add(listener)
+        Thread {
+            while (!listener.isClosed) {
+                runCatching { listener.accept().use { Thread.sleep(10_000) } }
+            }
+        }.apply { isDaemon = true }.start()
+
+        val start = System.nanoTime()
+        val outcome = BrowserIntegration.acquire(emptyArray(), port, silentPatienceMs = 1200)
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000
+
+        assertEquals(BrowserIntegration.Acquired.PortTaken, outcome)
+        assertTrue(elapsedMs < 8000, "patience must bound the wait, took ${elapsedMs}ms")
+    }
+
+    private fun answerShow(socket: Socket) {
+        socket.getInputStream().read(ByteArray(4096))
+        val body = "{}"
+        val response = "HTTP/1.1 200 OK\r\n" +
+                "Content-Length: ${body.toByteArray(StandardCharsets.UTF_8).size}\r\nConnection: close\r\n\r\n$body"
+        socket.getOutputStream().apply {
+            write(response.toByteArray(StandardCharsets.UTF_8))
+            flush()
+        }
+    }
 }

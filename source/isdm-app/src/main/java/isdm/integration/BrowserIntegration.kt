@@ -18,10 +18,12 @@ import isdm.capture.ExtensionMessage
 import isdm.capture.MediaFilter
 import isdm.core.util.*
 import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ServerSocket
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.*
@@ -36,6 +38,15 @@ object BrowserIntegration {
     /** Loopback only, so these are generous. */
     private const val PROBE_CONNECT_TIMEOUT_MS = 500
     private const val PROBE_READ_TIMEOUT_MS = 1500
+
+    /**
+     * How long a second launch waits for a silent port holder before calling it foreign. A first
+     * instance between bind() and serve() holds the port without answering (the whole UI is built
+     * in between), and on a slow machine that window is seconds long — patience here is what turns
+     * a false "another program" into a handover.
+     */
+    private const val SILENT_PATIENCE_MS = 8000L
+    private const val SILENT_RETRY_DELAY_MS = 400L
 
     /** Body limit for `/batch`; every other path gets [HttpParser.DEFAULT_MAX_BODY_BYTES]. */
     const val MAX_BATCH_BODY_BYTES = 64L * 1024 * 1024
@@ -95,29 +106,51 @@ object BrowserIntegration {
      * running ISDM to show its window ([postShow]) and exits.
      *
      * A busy port is not assumed to be ISDM: an unrelated process can be sitting on it, and in that
-     * case ISDM must say so rather than silently exit and look broken.
+     * case ISDM must say so rather than silently exit and look broken. But a *silent* holder is
+     * most likely a first instance still starting up (it binds before the UI exists and serves
+     * only after), so silence gets patience while a definitive foreign answer fails fast.
      */
-    fun acquire(args: Array<String>, port: Int = PORT): Acquired {
-        bind(port)?.let {
-            serverSocket = it
-            return Acquired.Primary
+    fun acquire(args: Array<String>, port: Int = PORT, silentPatienceMs: Long = SILENT_PATIENCE_MS): Acquired {
+        val deadline = System.currentTimeMillis() + silentPatienceMs
+        while (true) {
+            bind(port)?.let {
+                serverSocket = it
+                return Acquired.Primary
+            }
+            when (probe(port)) {
+                Probe.ISDM -> {
+                    if (postShow(args, port)) {
+                        return Acquired.AnotherInstance
+                    }
+                    // The instance we just probed went away between the probe and the request, so the
+                    // port may be free again: one more try before giving up, otherwise this launch ends
+                    // with no ISDM at all even though the user asked for one.
+                    Logger.info("INTEGRATION", "The running instance did not answer; retrying the bind")
+                    bind(port)?.let {
+                        serverSocket = it
+                        return Acquired.Primary
+                    }
+                    // Still held and still answering like ISDM: hand over and exit. Anything else
+                    // goes around the loop — a dying holder frees the port, a silent one gets
+                    // patience, a foreign one fails below.
+                    if (probe(port) == Probe.ISDM) {
+                        return Acquired.AnotherInstance
+                    }
+                }
+                Probe.FOREIGN -> {
+                    Logger.error("INTEGRATION", "Port $port is held by something that is not ISDM")
+                    return Acquired.PortTaken
+                }
+                Probe.SILENT -> {
+                    if (System.currentTimeMillis() >= deadline) {
+                        Logger.error("INTEGRATION", "Port $port stayed silent; giving up on it as ISDM")
+                        return Acquired.PortTaken
+                    }
+                    Logger.info("INTEGRATION", "Port $port is silent; waiting for a starting instance")
+                    Thread.sleep(SILENT_RETRY_DELAY_MS)
+                }
+            }
         }
-        if (!looksLikeXdm(port)) {
-            Logger.error("INTEGRATION", "Port $port is held by something that is not ISDM")
-            return Acquired.PortTaken
-        }
-        if (postShow(args, port)) {
-            return Acquired.AnotherInstance
-        }
-        // The instance we just probed went away between the probe and the request, so the port may
-        // be free again: one more try before giving up, otherwise this launch ends with no ISDM at
-        // all even though the user asked for one.
-        Logger.info("INTEGRATION", "The running instance did not answer; retrying the bind")
-        bind(port)?.let {
-            serverSocket = it
-            return Acquired.Primary
-        }
-        return if (looksLikeXdm(port)) Acquired.AnotherInstance else Acquired.PortTaken
     }
 
     /** Starts serving the socket taken by [acquire]. Call once the app's services are up. */
@@ -138,22 +171,43 @@ object BrowserIntegration {
 
     /** Binds the port, or returns null if someone else already holds it. */
     private fun bind(port: Int): ServerSocket? = runCatching {
-        ServerSocket().apply { bind(InetSocketAddress(LOOPBACK, port)) }
+        ServerSocket().apply {
+            // A just-quit ISDM's connections may still be draining; without this a quick restart
+            // can fail the bind and misreport "another program".
+            reuseAddress = true
+            bind(InetSocketAddress(LOOPBACK, port))
+        }
     }.getOrNull()
+
+    /** What one `/sync` probe of the port holder found. */
+    internal enum class Probe { ISDM, FOREIGN, SILENT }
 
     /**
      * Asks whoever holds the port whether they are ISDM. Deliberately lenient about which fields it
      * finds: during an upgrade a new binary can meet a running older one whose `/sync` predates
      * some of them.
+     *
+     * Timeouts and refusals are [Probe.SILENT], not foreign: a starting instance accepts into the
+     * backlog without answering, and a dying one refuses. Only bytes that are definitively not
+     * ISDM (or a hangup without a byte) count as [Probe.FOREIGN].
      */
-    private fun looksLikeXdm(port: Int): Boolean = runCatching {
-        val body = open("http://$LOOPBACK:$port/sync", port).run {
-            requestMethod = "GET"
-            if (responseCode != 200) return false
-            inputStream.use { it.readBytes().toString(StandardCharsets.UTF_8) }
+    internal fun probe(port: Int): Probe {
+        return try {
+            val body = open("http://$LOOPBACK:$port/sync").run {
+                requestMethod = "GET"
+                if (responseCode != 200) return Probe.FOREIGN
+                inputStream.use { it.readBytes().toString(StandardCharsets.UTF_8) }
+            }
+            if (listOf("\"instanceId\"", "\"enabled\"", "\"fileExts\"").any { it in body }) Probe.ISDM
+            else Probe.FOREIGN
+        } catch (e: SocketTimeoutException) {
+            Probe.SILENT
+        } catch (e: ConnectException) {
+            Probe.SILENT
+        } catch (e: IOException) {
+            Probe.FOREIGN
         }
-        listOf("\"instanceId\"", "\"enabled\"", "\"fileExts\"").any { it in body }
-    }.getOrDefault(false)
+    }
 
     /**
      * Tells the running instance to come to the front. The arguments this launch was given travel
@@ -161,7 +215,7 @@ object BrowserIntegration {
      */
     private fun postShow(args: Array<String>, port: Int): Boolean = runCatching {
         val payload = json.encodeToString(ShowRequest(args.toList())).toByteArray(StandardCharsets.UTF_8)
-        open("http://$LOOPBACK:$port/show", port).run {
+        open("http://$LOOPBACK:$port/show").run {
             requestMethod = "POST"
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
@@ -179,7 +233,7 @@ object BrowserIntegration {
      * A connection to the running instance. [Proxy.NO_PROXY] matters: the user's configured proxy
      * must never be consulted for a loopback handoff between two ISDM processes.
      */
-    private fun open(url: String, port: Int): HttpURLConnection =
+    private fun open(url: String): HttpURLConnection =
         (URL(url).openConnection(Proxy.NO_PROXY) as HttpURLConnection).apply {
             connectTimeout = PROBE_CONNECT_TIMEOUT_MS
             readTimeout = PROBE_READ_TIMEOUT_MS

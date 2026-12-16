@@ -23,6 +23,8 @@ internal data class SavedGeometry(
     /** The un-maximized bounds, frame included. */
     val normal: Rectangle,
     val maximized: Boolean,
+    /** The window was minimized to the taskbar when this was recorded. */
+    val minimized: Boolean,
 )
 
 /**

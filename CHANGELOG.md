@@ -5,6 +5,26 @@ Releases live at <https://github.com/yourbossdonpely/isdm/releases>.
 
 ## [Unreleased]
 
+### Fixed
+
+- **False "another program is using port 8597" errors are gone.** A second launch
+  while the first instance is still starting up (port bound but not yet serving)
+  now waits for it and hands over instead of reporting the port taken; a quick
+  restart after quit rebinds cleanly; a genuinely foreign holder still fails fast
+  with the same message. (Port 8597 itself stays fixed: the browser extensions
+  hardcode it, so a silent fallback port would break browser integration.)
+- **Glass is denser:** the frosted panel material went from 82% to 90% opacity in
+  both themes, so text reads over any desktop while the frosted tint survives.
+- **The main window reopens as it was left:** minimized state is now remembered
+  and restored to the taskbar (v1 geometry files still read, with minimized
+  off); maximized and monitor memory fixed for fresh profiles (defaults are
+  seeded, so an immediate maximize is kept); and showing the window — second
+  launch, tray, dock — now restores a minimized window instead of leaving it
+  minimized.
+- **Dead code removed:** the uncalled queue-submenu builders, the empty popup-menu
+  stub, and the unused download-selection property in the main window, plus a
+  dead parameter in the single-instance probe connection.
+
 ## [v10.2.0-isdm] - 2026-12-13 — frameless dialogs, live theme, curved list card
 
 ### Added

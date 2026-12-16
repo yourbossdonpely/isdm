@@ -18,17 +18,18 @@ import java.util.concurrent.Executors
 import javax.swing.Timer
 
 /**
- * Remembers where top-level windows were: position, normal size, maximized state and the monitor
- * they were on, in `window-geometry.dat` (one record per window key). [WindowPlacement] decides where
- * a saved window goes on the current monitor layout; a missing, unreadable or older-format file
- * falls back to the default size, centered on the primary screen.
+ * Remembers where top-level windows were: position, normal size, maximized and minimized state
+ * and the monitor they were on, in `window-geometry.dat` (one record per window key).
+ * [WindowPlacement] decides where a saved window goes on the current monitor layout; a missing,
+ * unreadable or unknown-format file falls back to the default size, centered on the primary
+ * screen (v1 files, from before minimized was recorded, still read with minimized off).
  *
  * On the Wayland toolkit clients cannot place their windows, so only the size and maximized state
  * come back there.
  */
 object WindowGeometry {
     private const val FILE = "window-geometry.dat"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val SAVE_DELAY_MS = 1000
 
     /** Guarded by itself; written on the EDT, read by the writer thread and the shutdown hook. */
@@ -54,8 +55,33 @@ object WindowGeometry {
         if (applied != true) {
             frame.setSize(defaultWidth.px, defaultHeight.px)
             frame.setLocationRelativeTo(null)
+            seedDefault(frame, key)
         }
         track(frame, key)
+    }
+
+    /**
+     * Records the just-applied defaults under [key], so a maximize or minimize before any normal
+     * capture still has a record to build on. Without this a fresh profile that is maximized
+     * immediately remembers nothing at all.
+     */
+    private fun seedDefault(frame: Frame, key: String) {
+        if (GraphicsEnvironment.isHeadless()) return
+        runCatching {
+            val screens = currentScreens()
+            val bounds = frame.bounds
+            val screen = WindowPlacement.screenFor(bounds, screens) ?: primaryScreen() ?: return
+            val uiScale = UIScale.getUserScaleFactor()
+            synchronized(records) {
+                if (records[key] == null) {
+                    records[key] = SavedGeometry(
+                        screen.id, Rectangle(screen.bounds), screen.scale, uiScale,
+                        Rectangle(bounds), maximized = false, minimized = false,
+                    )
+                    dirty = true
+                }
+            }
+        }.onFailure { e -> Logger.error("Could not seed window '$key'", e) }
     }
 
     private fun apply(frame: Frame, saved: SavedGeometry): Boolean {
@@ -84,6 +110,11 @@ object WindowGeometry {
                 }
             })
         }
+        if (saved.minimized) {
+            // After maximized: a minimized maximized window keeps both bits, so un-minimizing
+            // returns it to maximized (as the window manager does on its own minimize path).
+            frame.extendedState = frame.extendedState or Frame.ICONIFIED
+        }
         return true
     }
 
@@ -105,37 +136,71 @@ object WindowGeometry {
     /** Records [frame]'s current geometry under [key]. EDT. */
     private fun capture(frame: Frame, key: String) {
         if (!frame.isShowing) return
-        val state = frame.extendedState
-        // A minimized window keeps the geometry it had before; only remember whether it was maximized.
-        val maximized = state and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
         val screens = currentScreens()
         val uiScale = UIScale.getUserScaleFactor()
         synchronized(records) {
             val previous = records[key]
-            val updated = when {
-                state and Frame.ICONIFIED != 0 -> previous?.copy(maximized = maximized)
-                maximized -> previous?.let { p ->
-                    // Maximized onto another monitor (Win+Shift+Arrow, a window manager shortcut):
-                    // un-maximizing next time should happen on that monitor too.
-                    val screen = WindowPlacement.screenFor(frame.bounds, screens)
-                    if (screen != null && !WaylandToolkit.isActive && screen.bounds != p.screenBounds) {
-                        WindowPlacement.moveTo(p, screen, uiScale).copy(maximized = true)
-                    } else {
-                        p.copy(maximized = true)
-                    }
-                }
-                else -> {
-                    val bounds = frame.bounds
-                    val screen = WindowPlacement.screenFor(bounds, screens) ?: return
-                    if (WindowPlacement.fills(bounds, screen.workArea)) return
-                    SavedGeometry(screen.id, Rectangle(screen.bounds), screen.scale, uiScale, bounds, false)
-                }
-            } ?: return
+            val updated = nextRecord(previous, frame.extendedState, frame.bounds, screens, uiScale) ?: return
             if (updated == previous) return
             records[key] = updated
             dirty = true
         }
         saveTimer.restart()
+    }
+
+    /**
+     * The record [previous] becomes when a window in [state] with [bounds] is captured, or null
+     * when there is nothing to remember (no previous record to attach a bare state change to, the
+     * window on no known screen, or maximized-looking bounds that must never become the normal
+     * size). Pure: the event wiring in [capture] stays thin and this is unit-testable.
+     */
+    internal fun nextRecord(
+        previous: SavedGeometry?,
+        state: Int,
+        bounds: Rectangle,
+        screens: List<ScreenInfo>,
+        uiScale: Float,
+    ): SavedGeometry? {
+        val iconified = state and Frame.ICONIFIED != 0
+        val maximized = state and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+        return when {
+            // A minimized window keeps the geometry it had before; only the state bits change.
+            iconified -> previous?.copy(maximized = maximized, minimized = true)
+            maximized -> previous?.let { p ->
+                // Maximized onto another monitor (Win+Shift+Arrow, a window manager shortcut):
+                // un-maximizing next time should happen on that monitor too.
+                val screen = WindowPlacement.screenFor(bounds, screens)
+                if (screen != null && !WaylandToolkit.isActive && screen.bounds != p.screenBounds) {
+                    WindowPlacement.moveTo(p, screen, uiScale).copy(maximized = true, minimized = false)
+                } else {
+                    p.copy(maximized = true, minimized = false)
+                }
+            }
+            else -> {
+                val screen = WindowPlacement.screenFor(bounds, screens) ?: return null
+                if (WindowPlacement.fills(bounds, screen.workArea)) return null
+                SavedGeometry(
+                    screen.id, Rectangle(screen.bounds), screen.scale, uiScale,
+                    Rectangle(bounds), maximized = false, minimized = false,
+                )
+            }
+        }
+    }
+
+    /** Test seam: the in-memory record for [key], if any. */
+    internal fun peek(key: String): SavedGeometry? = synchronized(records) { records[key] }
+
+    /** Test seam: the current primary screen, so tests can stage same-screen records. */
+    internal fun primaryScreenForTest(): ScreenInfo? = primaryScreen()
+
+    /** Test seam: forget everything, so each test starts from a fresh profile. */
+    internal fun resetForTest() {
+        saveTimer.stop()
+        synchronized(records) {
+            records.clear()
+            loaded = false
+            dirty = false
+        }
     }
 
     /** Writes pending changes now, off the EDT. */
@@ -178,13 +243,17 @@ object WindowGeometry {
             out.writeFloat(g.uiScale)
             writeRect(out, g.normal)
             out.writeBoolean(g.maximized)
+            out.writeBoolean(g.minimized)
         }
     }
 
-    /** An unknown version reads as empty: the windows then open at their defaults. */
+    /**
+     * An unknown version reads as empty: the windows then open at their defaults. v1 (before
+     * minimized was recorded) still reads, with minimized off, so upgrading keeps positions.
+     */
     internal fun decode(input: DataInputStream): Map<String, SavedGeometry> {
         val version = input.readInt()
-        if (version != VERSION) {
+        if (version != VERSION && version != 1) {
             Logger.info("ISDM", "Ignoring $FILE version $version")
             return emptyMap()
         }
@@ -199,6 +268,7 @@ object WindowGeometry {
                 uiScale = input.readFloat(),
                 normal = readRect(input),
                 maximized = input.readBoolean(),
+                minimized = version >= 2 && input.readBoolean(),
             )
             // Nonsense sizes (a hand-edited or damaged file) fall back to the default for that window.
             if (g.normal.width > 0 && g.normal.height > 0 && g.screenBounds.width > 0 && g.screenBounds.height > 0) {
@@ -234,3 +304,6 @@ object WindowGeometry {
         return currentScreens().let { all -> all.firstOrNull { it.id == id } ?: all.firstOrNull() }
     }
 }
+
+/** [Frame.getExtendedState] with the minimized bit cleared: showing a window always restores it. */
+internal fun clearedIconified(state: Int): Int = state and Frame.ICONIFIED.inv()

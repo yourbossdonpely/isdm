@@ -33,7 +33,6 @@ import isdm.app.utils.px
 import isdm.app.utils.showTrayNotification
 import isdm.app.utils.windowIconImages
 import isdm.core.util.Logger
-import isdm.manager.DbRecord
 import java.awt.*
 import java.awt.event.ActionEvent
 import java.awt.event.ActionListener
@@ -43,8 +42,6 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import javax.swing.*
 import javax.swing.border.MatteBorder
-import javax.swing.event.PopupMenuEvent
-import javax.swing.event.PopupMenuListener
 
 /**
  * [startHidden]: ISDM started minimized (at login). The update check then waits [HIDDEN_UPDATE_CHECK_DELAY_MS],
@@ -108,8 +105,6 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
             checkForUpdates()
         }
         startPeriodicUpdateCheck()
-
-        //ProgressWindow().isVisible = true
     }
 
     /**
@@ -448,21 +443,6 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         addMenuItem("MENU_RESTART", dwn)
         addMenuItem("DESC_Q_TITLE", dwn)
 
-        val popupListener: PopupMenuListener =
-            object : PopupMenuListener {
-                override fun popupMenuWillBecomeVisible(e: PopupMenuEvent) {
-//                    loadQueueMenu(startQMenu!!)
-//                    loadQueueMenu(stopQMenu!!)
-                }
-
-                override fun popupMenuWillBecomeInvisible(e: PopupMenuEvent) {}
-
-                override fun popupMenuCanceled(e: PopupMenuEvent) {}
-            }
-
-//        startQMenu = addSubMenu("MENU_START_Q", dwn, popupListener)
-//        stopQMenu = addSubMenu("MENU_STOP_Q", dwn, popupListener)
-
         val tools = JMenu(text("MENU_TOOLS"))
 
         addMenuItem("MENU_OPTIONS", tools)
@@ -498,15 +478,6 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         menu.add(mItem)
     }
 
-    private fun addSubMenu(id: String, parentMenu: JMenu, popupListener: PopupMenuListener): JMenu {
-        val menu = JMenu(text(id))
-        menu.name = id
-        menu.addActionListener(this)
-        menu.popupMenu.addPopupMenuListener(popupListener)
-        parentMenu.add(menu)
-        return menu
-    }
-
     /** Back where the user left it (monitor, position, size, maximized), else 800x500 centered. */
     private fun setWindowSizeAndPosition() {
         // Never narrower than sidebar + toolbar minimums: New/Clear must never clip, and
@@ -514,64 +485,6 @@ class AppWindow(image: Image, startHidden: Boolean = false) : JFrame(), ActionLi
         minimumSize = Dimension(880.px, 400.px)
         WindowGeometry.restore(this, "main", 800, 500)
     }
-
-    private fun loadQueueMenu(menu: JMenu) {
-        if (menu.name == "MENU_START_Q") {
-            loadStartQueueMenu(menu)
-        } else if (menu.name == "MENU_STOP_Q") {
-            loadStopQueueMenu(menu)
-        }
-    }
-
-    private fun loadStopQueueMenu(menu: JMenu) {
-        //    menu.removeAll();
-        //    ArrayList<DownloadQueue> queues = ISDMApp.getInstance().getQueueList();
-        //    for (int i = 0; i < queues.size(); i++) {
-        //      DownloadQueue q = queues.get(i);
-        //      if (q.isRunning()) {
-        //        JMenuItem mitem = new JMenuItem(q.getName());
-        //        mitem.setForeground(ColorResource.getLightFontColor());
-        //        mitem.setName("STOP:" + q.getQueueId());
-        //        mitem.addActionListener(this);
-        //        menu.add(mitem);
-        //      }
-        //    }
-    }
-
-    private fun loadStartQueueMenu(menu: JMenu) {
-        //    menu.removeAll();
-        //    ArrayList<DownloadQueue> queues = ISDMApp.getInstance().getQueueList();
-        //    for (int i = 0; i < queues.size(); i++) {
-        //      DownloadQueue q = queues.get(i);
-        //      if (!q.isRunning()) {
-        //        JMenuItem mitem = new JMenuItem(q.getName());
-        //        mitem.setForeground(ColorResource.getLightFontColor());
-        //        mitem.setName("START:" + q.getQueueId());
-        //        mitem.addActionListener(this);
-        //        menu.add(mitem);
-        //      }
-        //    }
-    }
-
-    private fun createPopupMenu() {
-//        popupCtx = JPopupMenu()
-//        addMenuItem("CTX_OPEN_FILE", popupCtx!!)
-//        addMenuItem("CTX_OPEN_FOLDER", popupCtx!!)
-//        addMenuItem("CTX_SAVE_AS", popupCtx!!)
-//        addMenuItem("MENU_PAUSE", popupCtx!!)
-//        addMenuItem("MENU_RESUME", popupCtx!!)
-//        addMenuItem("MENU_DELETE_DWN", popupCtx!!)
-//        addMenuItem("MENU_REFRESH_LINK", popupCtx!!)
-//        addMenuItem("LBL_SHOW_PROGRESS", popupCtx!!)
-//        addMenuItem("CTX_COPY_URL", popupCtx!!)
-//        addMenuItem("CTX_COPY_FILE", popupCtx!!)
-//        addMenuItem("MENU_PROPERTIES", popupCtx!!)
-        //    popupCtx.setInvoker(listView.getComponent());
-        //    listView.installPopupMenu(popupCtx, this);
-    }
-
-    val selectedDownloads: List<DbRecord>
-        get() = emptyList() // listView.getSelectedItems();
 
 }
 

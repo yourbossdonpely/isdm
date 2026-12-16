@@ -785,3 +785,57 @@ looked frozen at 0%.
   judges itself in writing, no helpers or second judge model. Every ISDM run does
   `100x init` then `100x run set mode solo` immediately; the doctor judge warning is
   expected/by design here. Recorded in `docs/100X.md`.
+
+## 2026-12-16 — Port false-positive fix, denser glass, window memory (100x solo run)
+
+- Owner reports: (1) starting ISDM says another program uses port 8597 and it
+  "should use another port", with a request to find and stop the holder; (2) the
+  glass is too transparent; (3) the window should reopen as left (full screen,
+  monitor, minimized). Plus a bugs/dead-code sweep, fast, through 100x.
+- **Port diagnosis (live, this PC):** `netstat -ano` + `Get-NetTCPConnection`
+  showed **nothing on 8597** and no ISDM/Java process running — the port was
+  free, so there was nothing to stop and nothing was killed. The error is a
+  false positive with two real races: a second launch while the first is
+  between `acquire()` (binds) and `serve()` (answers /sync) — the whole UI
+  build sits in between (`AppContext.kt`) — probes silence and reports
+  PortTaken; a quick restart after quit can fail the bind without
+  `SO_REUSEADDR`. No fallback port: the extensions hardcode `127.0.0.1:8597`
+  with no discovery, so running elsewhere would silently break browser
+  integration (recorded decision; owner can override).
+- **Port fix (`BrowserIntegration`, test-first):** the probe is now 3-way
+  (`ISDM` / `FOREIGN` / `SILENT`): timeouts and refusals are silence (starting
+  or dying instance), only definitive non-ISDM bytes or a fast hangup are
+  foreign. `acquire()` loops with ~8s patience for silent holders (failing
+  fast on foreign), rebinds every iteration, and `bind()` sets `reuseAddress`.
+  RED watched (`startingInstanceThatIsSilentAtFirstIsHandedOverTo` got
+  PortTaken); GREEN 7/7 incl. foreign-fast elapsed bound and bounded-patience
+  (`silentPatienceMs` param, production default 8s).
+- **Glass:** `ISDM.glass.panelBackground` D1 (82%) → E6 (90%) in both themes
+  (content sits directly on the material — sidebar/list/split all transparent —
+  so the material alpha is the one knob). `GlassUiRenderTest` gained a real
+  `GlassPanel`-over-red swatch in both themes with an alpha pin (E6) and a
+  ±4 mix assert; all four PNGs opened and eyeballed (dense but still tinting).
+- **Window memory:** `SavedGeometry` gained `minimized` (format v2; v1 files
+  still read with minimized off); `capture` logic extracted to the pure,
+  tested `nextRecord`; `restore` seeds the defaults so an immediate
+  maximize/minimize on a fresh profile is kept; `apply` restores ICONIFIED
+  (after maximized, so both bits survive); `showAppWindow` now clears
+  ICONIFIED (handover/tray/dock used to leave a minimized window minimized).
+  New `WindowGeometryTest` (12) — compile-RED first, then GREEN; the existing
+  `WindowPlacementTest` (12) kept verbatim with only the 2-line minimized
+  adaptation (an interim rewrite that dropped its coverage was caught in
+  review and reverted). Headed frame tests assume a display and never show a
+  window (bounds/state apply unshown). The full suite ran against the interim
+  placement file; production code is identical since, and the restored file
+  re-ran 12/12 plus its ledger check green.
+- **Bounded sweep (touched areas):** removed the uncalled queue-submenu
+  builders, the comment-only popup-menu stub, the unused `selectedDownloads`
+  property, and the dead `port` parameter of the probe connection. Full-repo
+  sweep deferred to its own run.
+- **Verification:** targeted 28/28 + GlassUiRenderTest 2/2; full suite on the
+  final code (counts recorded at finish); ledger rows `single-instance-handover`
+  / `window-geometry-memory` / `window-placement-rules` (sampled, via the
+  JUnit commands) each with a hand-seeded failing run in `verify/red/`;
+  `AppInstance.kt` waived as one-line wiring to the tested helper.
+- Not released (owner did not ask). Still open user-side: signing, store
+  submissions, human smoke items, announce posts.

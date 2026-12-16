@@ -15,6 +15,7 @@ import isdm.app.ui.components.AppTheme
 import isdm.app.ui.components.AppToolBar
 import isdm.app.ui.components.CircularProgress
 import isdm.app.ui.components.DownloadRowPanel
+import isdm.app.ui.components.GlassPanel
 import isdm.app.ui.components.MacTitleBar
 import isdm.app.ui.components.RoundedCardPanel
 import isdm.app.utils.ScaledEmptyBorder
@@ -230,6 +231,34 @@ class GlassUiRenderTest {
         assertTrue(cornerAlpha == 0, "$mode: rounded card corner must be transparent (alpha=$cornerAlpha)")
         assertTrue(((centerArgb shr 16) and 0xFF) == 255 && ((centerArgb ushr 24) and 0xFF) == 255,
             "$mode: rounded card center must paint its background (argb=${centerArgb.toUInt().toString(16)})")
+
+        // The glass material over a saturated backdrop: dense enough to read over any desktop,
+        // still translucent enough to tint. Rendered for the eye, sampled for the record.
+        val matDir = File(System.getProperty("isdm.uiDump", "target/ui-check")).apply { mkdirs() }
+        val matImg = BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB)
+        SwingUtilities.invokeAndWait {
+            val glass = GlassPanel(frameless = true)
+            glass.setSize(400, 300)
+            val g = matImg.graphics
+            g.color = java.awt.Color(255, 0, 0)
+            g.fillRect(0, 0, 400, 300)
+            glass.paint(g)
+            g.dispose()
+        }
+        ImageIO.write(matImg, "png", File(matDir, if (dark) "glass-material-dark.png" else "glass-material-light.png"))
+        val mat = AppTheme.glassPanel
+        assertTrue(mat.alpha == 0xE6,
+            "$mode: glass material alpha must be E6 (90%), was ${mat.alpha.toString(16)}")
+        val mix = mat.alpha / 255.0
+        val expR = (255 * (1 - mix) + mat.red * mix).toInt()
+        val expG = (mat.green * mix).toInt()
+        val expB = (mat.blue * mix).toInt()
+        val gotMat = matImg.getRGB(200, 150)
+        val mr = (gotMat shr 16) and 0xFF
+        val mg = (gotMat shr 8) and 0xFF
+        val mb = gotMat and 0xFF
+        assertTrue(kotlin.math.abs(mr - expR) <= 4 && kotlin.math.abs(mg - expG) <= 4 && kotlin.math.abs(mb - expB) <= 4,
+            "$mode: glass mix over red is off (got r=$mr,g=$mg,b=$mb, want r=$expR,g=$expG,b=$expB)")
     }
 
     @Test

@@ -23,7 +23,7 @@ class WindowPlacementTest {
     private val right = screen("\\Display1", 1920, 0, 2560, 1440)
 
     private fun savedOn(s: ScreenInfo, normal: Rectangle, uiScale: Float = 1f, maximized: Boolean = false) =
-        SavedGeometry(s.id, Rectangle(s.bounds), s.scale, uiScale, normal, maximized)
+        SavedGeometry(s.id, Rectangle(s.bounds), s.scale, uiScale, normal, maximized, minimized = false)
 
     @Test
     fun unchangedLayoutRestoresExactly() {
@@ -99,7 +99,7 @@ class WindowPlacementTest {
 
     @Test
     fun windowOnNoKnownScreenUsesTheLargestOverlap() {
-        val saved = SavedGeometry("gone", Rectangle(5000, 0, 1920, 1080), 1.0, 1f, Rectangle(1800, 100, 800, 600), false)
+        val saved = SavedGeometry("gone", Rectangle(5000, 0, 1920, 1080), 1.0, 1f, Rectangle(1800, 100, 800, 600), false, minimized = false)
         assertEquals(right, WindowPlacement.pickScreen(saved, listOf(left, right), left), "mostly on the right monitor")
     }
 

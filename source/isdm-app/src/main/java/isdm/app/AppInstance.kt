@@ -31,6 +31,7 @@ import isdm.app.utils.mainWindowOnScreen
 import isdm.app.utils.offerMacNotificationSettings
 import isdm.app.utils.openFolderExternal
 import isdm.app.utils.Browser
+import isdm.app.utils.clearedIconified
 import isdm.app.utils.showTrayNotification
 import isdm.app.utils.windowIconImages
 import isdm.core.downloaders.DownloadError
@@ -260,6 +261,9 @@ class AppInstance : IAppInstance {
 
     override fun showAppWindow() {
         runOnUIThread {
+            // A minimized window must come back, not stay on the taskbar: every path here
+            // (second-launch handover, tray, dock reopen) means "show yourself".
+            appWindow.extendedState = clearedIconified(appWindow.extendedState)
             appWindow.isVisible = true
             appWindow.toFront()
         }
