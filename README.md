@@ -9,9 +9,17 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/github/v/release/yourbossdonpely/isdm?style=flat-square" alt="Latest release"/>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-gold?style=flat-square" alt="Platforms"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"/>
   <img src="https://img.shields.io/badge/UI-frosted%20glass-1D1D1F?style=flat-square" alt="Frosted glass UI"/>
+  <img src="https://img.shields.io/badge/Java-25-ED8B00?style=flat-square" alt="Java 25"/>
+  <img src="https://img.shields.io/badge/Kotlin-2.3-7F52FF?style=flat-square" alt="Kotlin 2.3"/>
+  <img src="https://img.shields.io/badge/Maven-3-C71A36?style=flat-square" alt="Maven 3"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/main-light.png" alt="ISDM download list, light theme"/>
 </p>
 
 > **Status:** v10.3.0 published — starts without false port-8597 scares, denser
